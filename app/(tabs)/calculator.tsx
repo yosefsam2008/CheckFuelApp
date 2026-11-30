@@ -2,9 +2,8 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import Heart from 'lucide-react-native/dist/esm/icons/heart';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, LayoutChangeEvent, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, LayoutChangeEvent, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { CalculateButton } from '../../components/calculator/CalculateButton';
 import { DriveModeCard } from '../../components/calculator/DriveModeCard';
@@ -41,7 +40,7 @@ function CalculatorScreen() {
     here, originStatus, originPlace, destPlace, route, routeStatus, routeError, inputMode, setInputMode,
     manualText, setManualText, manualError, roundTrip, changeRoundTrip, recents, favorites,
     pickDestination, pickOrigin, swap, retryRoute, saveFavorite, km,
-    prefs, setPrefs, missing, disabledReason, calculate, resultData, saveToHistory, showInterstitialAd, openResult,
+    prefs, setPrefs, missing, disabledReason, calculate, resultData, saveToHistory, adDue, adDone,
   } = useFuelCalculator({ presentResult: () => resultSheet.current?.present(), dismissResult: () => resultSheet.current?.dismiss() });
 
   // tapping the disabled CTA scrolls to the missing card and pulses its border
@@ -157,24 +156,8 @@ function CalculatorScreen() {
       <VehicleSheet sheetRef={vehicleSheet} vehicles={vehicles} selectedId={vehicle?.id} onSelect={selectVehicle} onManage={() => router.navigate('/vehicles')} onAdd={() => router.push('/addVehicle')} />
       <ResultSheet sheetRef={resultSheet} data={resultData} onSave={saveToHistory} banner={<BannerAd style={{ marginTop: 8 }} />} />
 
-      {showInterstitialAd && (
-        <View style={styles.adOverlay}>
-          <ActivityIndicator size="large" color={colors.brandGreen} />
-          <Text style={styles.adTitle}>מכינים תוצאות...</Text>
-          <Text style={styles.adSub}>זה יקח רק כמה שניות</Text>
-          <View style={styles.adNoteRow}>
-            <Text style={styles.adNote}>צפייה בפרסומת קצרה תעזור לנו לשמור על האפליקציה חינמית</Text>
-            <Heart size={14} color={colors.brandGreen} strokeWidth={2} />
-          </View>
-          <InterstitialAd
-            onAdComplete={openResult}
-            onAdError={(error: unknown) => {
-              if (__DEV__) console.log('Ad error:', error);
-              openResult();
-            }}
-          />
-        </View>
-      )}
+      {/* shortcut: this screen is off (USE_NEW_UI) and has no "result closed" state, so its ad is skipped unless already loaded */}
+      {adDue && <InterstitialAd show onDone={adDone} />}
     </View>
   );
 }
@@ -190,9 +173,4 @@ const styles = StyleSheet.create({
   ctaBody: { backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
   toast: { position: 'absolute', left: 16, right: 16, backgroundColor: colors.text, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' },
   toastText: { fontFamily: Heebo.bold, fontSize: 14, color: colors.white },
-  adOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  adTitle: { fontFamily: Heebo.extra, fontSize: 17, color: colors.text, marginTop: 16 },
-  adSub: { fontFamily: Heebo.regular, fontSize: 14, color: colors.textMuted, marginTop: 4 },
-  adNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 },
-  adNote: { fontFamily: Heebo.regular, fontSize: 12, color: colors.textMuted, textAlign: 'center', flexShrink: 1 },
 });

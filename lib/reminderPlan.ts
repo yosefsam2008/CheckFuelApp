@@ -1,5 +1,7 @@
 // Which reminder goes out when. Pure, so it runs under node (reminderPlan.check.ts).
-export type Reminder = { at: Date; body: string; url: '/calculator' | '/history' };
+export type Reminder = { at: Date; body: string; url: '/calculator' | '/history' | '/vehicles' };
+/** a car's license expiry (YYYY-MM-DD) and the name the user gave it */
+export type License = { name: string; until: string };
 
 const WEEKEND = 'יוצאים לסופ״ש? בדוק כמה יעלה הדלק';
 const SPLIT = 'נוסעים כמה? בדוק כמה כל אחד שם';
@@ -14,9 +16,17 @@ const WEEK = 7 * 86_400_000;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const at = (d: Date, h: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h);
 
-/** The reminders for the next `days` days, at most one a week besides the dated ones. */
-export function planReminders(now: Date, days = 60): Reminder[] {
-  const dated: Reminder[] = [];
+/** The reminders for the next `days` days, at most one a week besides the dated ones.
+ * License reminders (a month and a week before expiry) are planned however far off: they are few and they matter. */
+export function planReminders(now: Date, days = 60, licenses: License[] = []): Reminder[] {
+  const dated: Reminder[] = licenses.flatMap(({ name, until }) => {
+    const [y, m, d] = until.split('-').map(Number);
+    const date = `${d}.${m}`;
+    return [
+      { at: new Date(y, m - 1, d - 30, 10), body: `רישיון הרכב של ${name} בתוקף עד ${date}. זה הזמן לקבוע טסט`, url: '/vehicles' as const },
+      { at: new Date(y, m - 1, d - 7, 10), body: `נשאר שבוע: רישיון הרכב של ${name} בתוקף עד ${date}. כבר עשית טסט?`, url: '/vehicles' as const },
+    ];
+  });
   const weekly: Reminder[] = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);

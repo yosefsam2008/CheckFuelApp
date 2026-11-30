@@ -14,6 +14,7 @@ import { Rubik } from '../../constants/themeV2';
 import type { Vehicle } from '../../lib/data/vehiclesData';
 import { isValidConsumption, parseDecimal, toStored } from '../../lib/vehicles/consumption';
 import { formatPlate, shownConsumption, titleCase, vehicleLabels } from '../../lib/vehicles/display';
+import { formatDay } from '../../lib/vehicles/license';
 import { LtrText } from '../history/LtrText';
 import { consumptionUnit, FUEL_LABEL } from './fuel';
 import { Press } from './Press';
@@ -55,6 +56,7 @@ function Body({ v, onSave, onDelete, onClose, bottomPad }: { v: Vehicle; onSave:
   if (v.engine) rows.push(['מנוע', v.engine, true]);
   if (v.fueltype && FUEL_LABEL[v.fueltype]) rows.push(['סוג דלק', FUEL_LABEL[v.fueltype]]);
   if (shown) rows.push(['צריכה', `${shown.toFixed(1)} ${unit}`]);
+  if (v.licenseUntil) rows.push(['רישיון בתוקף עד', formatDay(v.licenseUntil), true]);
 
   const name0 = vehicleLabels(v).title;
   return (

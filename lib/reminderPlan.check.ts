@@ -17,3 +17,11 @@ for (let i = 1; i < plan.length; i++) assert.ok(+plan[i].at - +plan[i - 1].at >=
 const weekly = plan.filter((r) => [4, 5].includes(r.at.getDay()) && [9, 13].includes(r.at.getHours()));
 for (let i = 1; i < weekly.length; i++) assert.ok(+weekly[i].at - +weekly[i - 1].at > 5 * 86_400_000, 'at most one weekly a week');
 console.log('ok');
+
+// license reminders: a month and a week before, at 10:00, to the vehicles tab; past ones dropped; never near a weekly one
+const withCar = planReminders(now, 60, [{ name: 'Honda', until: '2027-10-26' }, { name: 'Old', until: '2026-12-03' }]);
+const lic = withCar.filter((r) => r.url === '/vehicles');
+assert.deepEqual(lic.map(day), ['9/26 10h', '10/19 10h'], 'a month and a week before; the expired-soon car only had past ones');
+assert.ok(lic[0].body.includes('Honda') && lic[0].body.includes('26.10'));
+for (const r of lic) assert.ok(!withCar.some((x) => x !== r && x.url === '/calculator' && Math.abs(+x.at - +r.at) < 2 * 86_400_000 && [9, 13].includes(x.at.getHours())), 'no weekly next to it');
+console.log('licenses ok');

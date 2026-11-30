@@ -38,6 +38,7 @@ import { useOpenInfoMenu } from '../hooks/use-info-menu';
 import { LEGAL_UI_STRINGS } from '../legal/LEGAL_UI_STRINGS_HE';
 import type { Vehicle } from '../lib/data/vehiclesData';
 import { markSessionError } from '../lib/growth';
+import { syncReminders } from '../lib/reminders';
 import { isValidConsumption, parseDecimal, toDisplay, toStored } from '../lib/vehicles/consumption';
 import { lookupPlate, plateDigits } from '../lib/vehicles/plateLookup';
 import { derivePhase, formatPlate, titleCase } from '../lib/vehicles/reveal';
@@ -98,6 +99,8 @@ export default function AddVehicleScreen() {
       await AsyncStorage.multiSet([['vehicles', JSON.stringify([...list, v])], ['lastVehicleId', v.id], [ADDED_FLAG, '1']]);
       haptic.success();
       goBack();
+      // a car with a license date: the moment to ask for notifications, so the test reminder can go out
+      if (v.licenseUntil) setTimeout(() => syncReminders(true), 800);
     } catch (e) {
       console.error('Failed to save vehicle:', e);
       markSessionError();

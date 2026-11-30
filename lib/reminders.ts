@@ -1,14 +1,20 @@
 // Local reminders: scheduled on the phone, no server or push keys.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Href, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { planReminders } from './reminderPlan';
+import { refreshLicenses } from './vehicles/license';
 
-/** Reschedules the next 60 days. ask=true shows the permission prompt (after a saved trip); false only refreshes. */
+/** Reschedules the next 60 days and the license reminders. ask=true shows the permission prompt (after a saved trip
+ * or a car added by plate); false only refreshes. */
 export async function syncReminders(ask: boolean) {
   if (Platform.OS === 'web') return;
   try {
+    // the registry check runs even without notification permission: the vehicles screen shows the date too
+    const vehicles = await refreshLicenses({ fetchImpl: fetch, get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v) });
+    const licenses = vehicles.flatMap((v) => (v.licenseUntil ? [{ name: v.name, until: v.licenseUntil }] : []));
     // Android 13 shows the permission prompt only once a channel exists
     if (Platform.OS === 'android')
       await Notifications.setNotificationChannelAsync('reminders', { name: 'תזכורות', importance: Notifications.AndroidImportance.DEFAULT });
@@ -16,7 +22,7 @@ export async function syncReminders(ask: boolean) {
     if (status !== 'granted' && ask) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== 'granted') return;
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const r of planReminders(new Date()))
+    for (const r of planReminders(new Date(), 60, licenses))
       await Notifications.scheduleNotificationAsync({
         content: { body: r.body, data: { url: r.url } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'reminders' },

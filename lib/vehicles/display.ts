@@ -25,6 +25,20 @@ export function costPer100(v: Pick<Vehicle, 'avgConsumption' | 'fueltype' | 'typ
   return v.fueltype === 'Electric' ? v.avgConsumption * 100 * price : (100 / v.avgConsumption) * price;
 }
 
+// shortcut: a fixed 15,000 km a year (about the Israeli average) and home charging; use the user's history if asked
+export const EV_KM_YEAR = 15_000;
+/** real-world kWh per 100 km of a comparable electric car, by the car's gross weight (AC and charging losses in) */
+export const evKwhPer100 = (grossKg?: number) => (!grossKg ? 17 : grossKg < 1700 ? 15 : grossKg < 2200 ? 17 : 20);
+
+/** What a comparable electric car would save a year, rounded to ₪100; null for EVs, PHEVs, non-cars and no saving */
+export function evSavingPerYear(v: Pick<Vehicle, 'avgConsumption' | 'fueltype' | 'type' | 'mishkal_kolel'>, prices: FuelPrices): number | null {
+  if (v.type !== 'car' || (v.fueltype !== 'Gasoline' && v.fueltype !== 'Diesel')) return null;
+  const fuel = costPer100(v, prices);
+  if (fuel == null) return null;
+  const saving = ((fuel - evKwhPer100(v.mishkal_kolel) * prices.Electric) * EV_KM_YEAR) / 100;
+  return saving >= 100 ? Math.round(saving / 100) * 100 : null;
+}
+
 const YEAR_TAIL = /\s+\d{4}$/;
 const bare = (s: string) => s.replace(YEAR_TAIL, '').trim().toLowerCase();
 

@@ -125,8 +125,8 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
               {showAdPrivacy && (
                 <MenuRow divider icon={<SlidersHorizontal size={18} color={colors.text} strokeWidth={2} />} label="הגדרות פרטיות לפרסומות" trail="chevron" onPress={() => showPrivacyOptions().catch(() => {})} role="button" />
               )}
-              {Platform.OS === 'android' && (
-                <MenuRow divider icon={<Star size={18} color={colors.text} strokeWidth={2} />} label="דרגו אותנו" sub="נפתח ב-Google Play" trail="external" onPress={openStorePage} role="link" />
+              {Platform.OS !== 'web' && (
+                <MenuRow divider icon={<Star size={18} color={colors.text} strokeWidth={2} />} label="דרגו אותנו" sub={Platform.OS === 'ios' ? 'נפתח ב-App Store' : 'נפתח ב-Google Play'} trail="external" onPress={openStorePage} role="link" />
               )}
             </View>
 

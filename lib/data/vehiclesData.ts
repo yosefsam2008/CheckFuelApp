@@ -26,6 +26,9 @@ export interface Vehicle {
 
   // Weight data for improved consumption calculations
   mishkal_kolel?: number;  // Gross vehicle weight (kg) - from Israeli gov API
+
+  /** vehicle license valid until, YYYY-MM-DD (registry tokef_dt, cars only); the annual test is due by then */
+  licenseUntil?: string;
   
   /** @deprecated misgeret is unreliable in Israeli API (often contains VIN) - do not use */
   misgeret?: number;

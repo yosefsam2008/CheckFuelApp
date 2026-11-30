@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActiveVehicleHero } from '../../components/vehicles/ActiveVehicleHero';
 import { isEv } from '../../components/vehicles/fuel';
 import { VehicleDetailsSheet } from '../../components/vehicles/VehicleDetailsSheet';
+import { VehicleFacts } from '../../components/vehicles/VehicleFacts';
 import { VehicleSwitchList } from '../../components/vehicles/VehicleSwitchList';
 import { colors } from '../../constants/colors';
 import { dur, haptic } from '../../constants/motion';
@@ -195,6 +196,7 @@ export default function VehiclesScreen() {
         </Text>
 
         {active && <ActiveVehicleHero vehicle={active} prices={prices} onDetails={openDetails} />}
+        {active && <VehicleFacts vehicle={active} prices={prices} />}
         {loaded && count === 0 && <Text style={styles.emptySub}>מקלידים מספר רישוי ואנחנו מביאים את הדגם, סוג הדלק והצריכה ממשרד הרישוי. אפשר גם להוסיף ידנית.</Text>}
         {loaded && <VehicleSwitchList vehicles={others} bestId={bestId} onSelect={onSelect} onAdd={onAdd} />}
 

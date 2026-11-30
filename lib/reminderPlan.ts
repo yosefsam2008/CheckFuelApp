@@ -1,0 +1,35 @@
+// Which reminder goes out when. Pure, so it runs under node (reminderPlan.check.ts).
+export type Reminder = { at: Date; body: string; url: '/calculator' | '/history' };
+
+const WEEKEND = 'יוצאים לסופ״ש? בדוק כמה יעלה הדלק';
+const SPLIT = 'נוסעים כמה? בדוק כמה כל אחד שם';
+const PRICE = 'מחיר הדלק מתעדכן בחצות. בדוק כמה זה ישפיע עליך';
+const TRIP = 'מתכננים טיול? בדוק כמה יעלה הדלק';
+const MONTH = 'כמה הוצאת על דלק החודש? בדוק בהיסטוריה';
+
+// shortcut: holiday send days (a few days before each holiday) are hard-coded; add the next year's before Oct 2027.
+const HOLIDAYS = ['2026-12-02', '2027-04-16', '2027-06-06', '2027-10-11']; // חנוכה, פסח, שבועות, סוכות
+
+const WEEK = 7 * 86_400_000;
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const at = (d: Date, h: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h);
+
+/** The reminders for the next `days` days, at most one a week besides the dated ones. */
+export function planReminders(now: Date, days = 60): Reminder[] {
+  const dated: Reminder[] = [];
+  const weekly: Reminder[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const lastOfMonth = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getDate() === 1;
+    if (lastOfMonth) dated.push({ at: at(d, 19), body: PRICE, url: '/calculator' });
+    if (d.getDate() === 25) dated.push({ at: at(d, 20), body: MONTH, url: '/history' });
+    if (HOLIDAYS.includes(iso(d))) dated.push({ at: at(d, 18), body: TRIP, url: '/calculator' });
+    // Thursday and the Friday after it share a UTC epoch week (epochs start on a Thursday), so weeks alternate the two
+    const odd = Math.floor(at(d, 12).getTime() / WEEK) % 2 === 1;
+    if (d.getDay() === 4 && !odd) weekly.push({ at: at(d, 13), body: WEEKEND, url: '/calculator' });
+    if (d.getDay() === 5 && odd) weekly.push({ at: at(d, 9), body: SPLIT, url: '/calculator' });
+  }
+  // a weekly one within two days of a dated one would be too much
+  const near = (r: Reminder) => dated.some((x) => Math.abs(x.at.getTime() - r.at.getTime()) < 2 * 86_400_000);
+  return [...dated, ...weekly.filter((r) => !near(r))].filter((r) => r.at > now).sort((a, b) => +a.at - +b.at);
+}

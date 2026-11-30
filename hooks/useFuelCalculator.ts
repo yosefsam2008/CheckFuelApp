@@ -11,6 +11,7 @@ import { LEGAL_UI_STRINGS } from '../legal/LEGAL_UI_STRINGS_HE';
 import { afterCalculation, afterShown, AdState, loadAdState, saveAdState, shouldShowInterstitial } from '../lib/ads/policy';
 import { saveTrip } from '../lib/calc/history';
 import { markSessionError, onTripSaved } from '../lib/growth';
+import { syncReminders } from '../lib/reminders';
 import { addRecent, Favorites, FavKey, isGpsPlace, loadFavorites, loadOrigin, loadRecents, MY_LOCATION, Place, placeEndpoint, placeLabel, saveFavorites, saveOrigin, saveRecents } from '../lib/places';
 import { DEFAULT_PRICES, defaultIO, getPrices, PriceInfo, PriceResult } from '../lib/prices';
 import { endpointKey, getRoute, LatLng, RouteResult, routeOptions as toOptions, routeProviderConfigured } from '../lib/route';
@@ -380,7 +381,10 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       const status = await saveTrip(tripRecord);
       dismissResult();
       setToast({ text: status === 'duplicate' ? 'כבר נשמר' : LEGAL_UI_STRINGS.toasts.dataSaved, type: 'success' });
-      if (status === 'saved') onTripSaved();
+      if (status === 'saved') {
+        onTripSaved();
+        setTimeout(() => syncReminders(true), 1500); // ask for notifications once the result sheet has closed
+      }
     } catch (error) {
       savedFor.current = null; // nothing was written, so a retry must be allowed
       console.error('Failed to save calculation:', error);

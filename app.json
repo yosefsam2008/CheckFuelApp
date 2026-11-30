@@ -23,7 +23,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.checkfuel.app",
       "requireFullScreen": true,
-      "buildNumber": "2.5.1",
+      "buildNumber": "2.5.2",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "he",
@@ -38,9 +38,10 @@
     },
     "android": {
       "package": "com.checkfuel.app",
-      "versionCode": 19,
+      "versionCode": 22,
       "permissions": [
-        "INTERNET"
+        "INTERNET",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
@@ -66,6 +67,7 @@
       ],
       "expo-web-browser",
       "expo-font",
+      "expo-notifications",
       [
         "expo-location",
         {

@@ -33,3 +33,9 @@ const nudges = withBill.filter((r) => r.body.startsWith('עוד לא כולם ש
 assert.deepEqual(nudges.map(day), ['12/1 19h'], 'next evening; the bill from three days ago is past');
 assert.ok(nudges[0].body.includes('לאילת') && nudges[0].url === '/history');
 console.log('bills ok');
+
+// the weekend reminder names the last destination and its cost; without one it stays generic
+const named = planReminders(now, 60, [], [], { to: 'אילת', cost: 404.6 }).filter((r) => r.at.getDay() === 4 && r.at.getHours() === 13);
+assert.ok(named.length && named.every((r) => r.body.includes('לאילת') && r.body.includes('405 ש״ח')), 'personal weekend line');
+assert.ok(planReminders(now).filter((r) => r.at.getDay() === 4 && r.at.getHours() === 13).every((r) => r.body.startsWith('יוצאים לסופ״ש? בדוק')), 'generic without a trip');
+console.log('last trip ok');

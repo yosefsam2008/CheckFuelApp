@@ -4,6 +4,8 @@ export type Reminder = { at: Date; body: string; url: '/calculator' | '/history'
 export type License = { name: string; until: string };
 /** a shared trip bill some passengers have not marked as paid */
 export type OpenBill = { to: string; sharedAt: number };
+/** the latest saved trip that has a destination, so the weekend reminder can name it */
+export type LastTrip = { to: string; cost: number };
 
 const WEEKEND = 'יוצאים לסופ״ש? בדוק כמה יעלה הדלק';
 const SPLIT = 'נוסעים כמה? בדוק כמה כל אחד שם';
@@ -20,7 +22,9 @@ const at = (d: Date, h: number) => new Date(d.getFullYear(), d.getMonth(), d.get
 
 /** The reminders for the next `days` days, at most one a week besides the dated ones.
  * License reminders (a month and a week before expiry) are planned however far off: they are few and they matter. */
-export function planReminders(now: Date, days = 60, licenses: License[] = [], bills: OpenBill[] = []): Reminder[] {
+export function planReminders(now: Date, days = 60, licenses: License[] = [], bills: OpenBill[] = [], last?: LastTrip): Reminder[] {
+  // a real place and price from the user's own history beats a generic line
+  const weekend = last?.to ? `יוצאים לסופ״ש? בפעם הקודמת ל${last.to} יצא ${Math.round(last.cost)} ש״ח. בדוק כמה יעלה הפעם` : WEEKEND;
   // a shared bill not everyone marked as paid: one nudge to the driver the next evening
   const nudges: Reminder[] = bills.map(({ to, sharedAt }) => {
     const d = new Date(sharedAt);
@@ -43,7 +47,7 @@ export function planReminders(now: Date, days = 60, licenses: License[] = [], bi
     if (HOLIDAYS.includes(iso(d))) dated.push({ at: at(d, 18), body: TRIP, url: '/calculator' });
     // Thursday and the Friday after it share a UTC epoch week (epochs start on a Thursday), so weeks alternate the two
     const odd = Math.floor(at(d, 12).getTime() / WEEK) % 2 === 1;
-    if (d.getDay() === 4 && !odd) weekly.push({ at: at(d, 13), body: WEEKEND, url: '/calculator' });
+    if (d.getDay() === 4 && !odd) weekly.push({ at: at(d, 13), body: weekend, url: '/calculator' });
     if (d.getDay() === 5 && odd) weekly.push({ at: at(d, 9), body: SPLIT, url: '/calculator' });
   }
   // a weekly one within two days of a dated one would be too much

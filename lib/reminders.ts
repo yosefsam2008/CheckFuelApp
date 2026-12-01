@@ -19,6 +19,7 @@ export async function syncReminders(ask: boolean) {
     // the paid counts first, so a bill everyone paid gets no nudge
     const trips = (await refreshBills({ fetchImpl: fetch, get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v) })) ?? [];
     const bills = trips.filter((t) => billOpen(t, Date.now())).map((t) => ({ to: t.to ?? '', sharedAt: t.timestamp }));
+    const last = trips.filter((t) => t.to).sort((a, b) => b.timestamp - a.timestamp)[0];
     // Android 13 shows the permission prompt only once a channel exists
     if (Platform.OS === 'android')
       await Notifications.setNotificationChannelAsync('reminders', { name: 'תזכורות', importance: Notifications.AndroidImportance.DEFAULT });
@@ -26,7 +27,7 @@ export async function syncReminders(ask: boolean) {
     if (status !== 'granted' && ask) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== 'granted') return;
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const r of planReminders(new Date(), 60, licenses, bills))
+    for (const r of planReminders(new Date(), 60, licenses, bills, last && { to: last.to!, cost: last.totalCost }))
       await Notifications.scheduleNotificationAsync({
         content: { body: r.body, data: { url: r.url } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'reminders' },

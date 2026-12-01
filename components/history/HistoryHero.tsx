@@ -21,9 +21,11 @@ interface Props {
   selectedKey: number;
   onSelectMonth: (key: number) => void;
   isCurrent: boolean;
+  /** passengers' paid-back shekels this year; the line shows only when above 0 */
+  paidBack?: number;
 }
 
-export const HistoryHero = React.memo(function HistoryHero({ summary, months, selectedKey, onSelectMonth, isCurrent }: Props) {
+export const HistoryHero = React.memo(function HistoryHero({ summary, months, selectedKey, onSelectMonth, isCurrent, paidBack = 0 }: Props) {
   const reduced = useReducedMotion();
   const swap = reduced ? undefined : FadeIn.duration(220);
   // display only: electric trips store kWh in fuelConsumed, so they stay out of the liters sum
@@ -68,6 +70,11 @@ export const HistoryHero = React.memo(function HistoryHero({ summary, months, se
         <Animated.Text entering={swap} style={styles.muted}>
           בקצב הזה החודש ייסגר על <Text style={styles.strong}>{formatMoney(summary.projection, { decimals: 0 })}</Text>
         </Animated.Text>
+      )}
+      {paidBack > 0 && (
+        <Text style={styles.muted}>
+          השנה הנוסעים החזירו לך <Text style={styles.strong}>{formatMoney(Math.round(paidBack), { decimals: 0 })}</Text> על דלק
+        </Text>
       )}
     </View>
   );

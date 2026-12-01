@@ -19,7 +19,7 @@ import { Rubik } from '../../constants/themeV2';
 import { formatMoney } from '../../lib/format';
 import { useOpenInfoMenu } from '../../hooks/use-info-menu';
 import { refreshBills } from '../../lib/bill';
-import { lastMonths, monthKey, monthName, monthSummary } from '../../lib/calc/monthly';
+import { lastMonths, monthKey, monthName, monthSummary, paidBackThisYear } from '../../lib/calc/monthly';
 import { LEGAL_UI_STRINGS } from '../../legal/LEGAL_UI_STRINGS_HE';
 import type { TripRecord } from '../../types/trip';
 
@@ -131,6 +131,7 @@ export default function HistoryScreen() {
   const selectedKey = selected ?? currentKey;
   const months = useMemo(() => lastMonths(trips, now), [trips, now]);
   const summary = useMemo(() => monthSummary(trips, selectedKey, now), [trips, selectedKey, now]);
+  const paidBack = useMemo(() => paidBackThisYear(trips, now), [trips, now]);
 
   // list slides in from the side of the month that was picked: newer months sit at the left end of the chart
   const slideX = useSharedValue(0);
@@ -224,7 +225,7 @@ export default function HistoryScreen() {
         ) : (
           <>
             <Enter delay={120} animate={intro}>
-              <HistoryHero summary={summary} months={months} selectedKey={selectedKey} onSelectMonth={selectMonth} isCurrent={selectedKey === currentKey} />
+              <HistoryHero summary={summary} months={months} selectedKey={selectedKey} onSelectMonth={selectMonth} isCurrent={selectedKey === currentKey} paidBack={paidBack} />
             </Enter>
 
             <Enter delay={240} animate={intro} style={styles.stack}>

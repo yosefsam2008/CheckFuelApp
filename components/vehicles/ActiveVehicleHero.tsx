@@ -13,6 +13,7 @@ import type { Vehicle } from '../../lib/data/vehiclesData';
 import { formatAmount } from '../../lib/format';
 import type { FuelPrices } from '../../lib/tripCost';
 import { costPer100, formatPlate, shownConsumption, vehicleLabels } from '../../lib/vehicles/display';
+import { formatDay, testLight } from '../../lib/vehicles/license';
 import { RollingNumber } from '../motion/RollingNumber';
 import { EfficiencyGauge } from './EfficiencyGauge';
 import { consumptionUnit, FUEL_LABEL, isEv } from './fuel';
@@ -69,16 +70,30 @@ export function ActiveVehicleHero({ vehicle, prices, onDetails }: Props) {
   const rest = brand ? subline.slice(brand.length) : subline;
 
   const fuel = shown.fueltype && FUEL_LABEL[shown.fueltype];
+  const test = shown.licenseUntil ? testLight(shown.licenseUntil, new Date()) : null;
   const amount = cost === null ? '' : formatAmount(Math.round(cost), 0);
 
   return (
     <View style={styles.card}>
       <View style={styles.top}>
-        <View style={styles.status}>
-          <View style={styles.halo}>
-            <View style={styles.led} />
+        <View style={styles.lights}>
+          <View style={styles.status}>
+            <View style={styles.halo}>
+              <View style={styles.led} />
+            </View>
+            <Text style={styles.label}>פעיל במחשבון</Text>
           </View>
-          <Text style={styles.label}>פעיל במחשבון</Text>
+          {/* the registry's license date, read like a dash warning light: an amber lamp only when the test is near */}
+          {test && (
+            <View style={styles.status} accessible accessibilityLabel={`${test.text}, רישיון בתוקף עד ${formatDay(shown.licenseUntil!)}`}>
+              {test.warn && (
+                <View style={[styles.halo, styles.haloWarn]}>
+                  <View style={[styles.led, styles.ledWarn]} />
+                </View>
+              )}
+              <Text style={[styles.label, test.warn && styles.labelWarn]}>{test.text}</Text>
+            </View>
+          )}
         </View>
         <Press style={styles.btn} onPress={onDetails} accessibilityRole="button" accessibilityLabel="פרטי הרכב">
           <ChevronLeft size={18} color={colors.textInverse} strokeWidth={2.2} />
@@ -155,7 +170,11 @@ export function Plate({ plate }: { plate: string }) {
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surfaceInverse, borderRadius: 24, paddingTop: 14, paddingEnd: 14, paddingBottom: 18, paddingStart: 20 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  lights: { flexDirection: 'row', alignItems: 'center', gap: 16, flexShrink: 1 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  haloWarn: { backgroundColor: 'rgba(255,178,122,0.22)' },
+  ledWarn: { backgroundColor: colors.dangerOnInverse },
+  labelWarn: { color: colors.dangerOnInverse },
   halo: { width: 14, height: 14, borderRadius: 7, backgroundColor: 'rgba(64,214,60,0.22)', alignItems: 'center', justifyContent: 'center' },
   led: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
   label: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMutedInverse },

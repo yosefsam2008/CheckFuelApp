@@ -2,7 +2,7 @@
 // Run: npx ts-node --compiler-options {\"module\":\"commonjs\"} lib/vehicles/license.check.ts
 import assert from 'node:assert/strict';
 import type { Vehicle } from '../data/vehiclesData';
-import { daysLeft, dueForCheck, formatDay, isoDay, refreshLicenses } from './license';
+import { daysLeft, dueForCheck, formatDay, isoDay, refreshLicenses, testLight } from './license';
 
 const now = new Date(2026, 10, 30, 12); // 30 Nov 2026, noon
 
@@ -16,6 +16,11 @@ assert.equal(daysLeft('2026-11-30', now), 0, 'today');
 assert.equal(daysLeft('2026-12-01', now), 1);
 assert.equal(daysLeft('2026-11-29', now), -1, 'expired yesterday');
 assert.equal(daysLeft('2027-03-30', now), 120, 'across the DST change');
+assert.deepEqual(testLight('2027-10-26', now), { text: 'טסט עד 10.2027', warn: false });
+assert.deepEqual(testLight('2026-12-20', now), { text: 'טסט בעוד 20 ימים', warn: true });
+assert.deepEqual(testLight('2026-12-01', now), { text: 'טסט מחר', warn: true });
+assert.deepEqual(testLight('2026-11-30', now), { text: 'טסט היום', warn: true });
+assert.equal(testLight('2026-11-01', now).warn, true, 'expired');
 
 const car = (id: string, licenseUntil?: string, extra: Partial<Vehicle> = {}): Vehicle =>
   ({ id, plate: '12345678', name: 'Honda', model: 'Jazz', engine: 'L15', type: 'car', licenseUntil, ...extra }) as Vehicle;

@@ -22,4 +22,7 @@ assert.equal(reviewDue(NOW, { ...ok, adAt: NOW - 60_000 }), false, 'just after a
 const msg = buildShareMessage({ total: 123.4, km: 84.6, roundTrip: true, from: 'בית', to: 'עזריאלי', people: 3 });
 assert.equal(msg.split('\n').at(-1), STORE_URL, 'link is the last line');
 assert.ok(msg.includes('85 ק"מ') && msg.includes('הלוך-חזור'));
+const billMsg = buildShareMessage({ total: 123.4, km: 84.6, roundTrip: true, from: 'בית', to: 'עזריאלי', people: 3 }, 'https://checkfuel-data.vercel.app/t/Ab3dEf7hJk');
+assert.equal(billMsg.split('\n').at(-1), 'https://checkfuel-data.vercel.app/t/Ab3dEf7hJk', 'with a bill, its page is the last line');
+assert.ok(billMsg.includes('לתשלום בביט') && !billMsg.includes(STORE_URL), 'the page offers the app, so no second link');
 console.log('growth ok');

@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import HistoryIcon from 'lucide-react-native/dist/esm/icons/history';
 import Info from 'lucide-react-native/dist/esm/icons/info';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '../../components/calculator/PressableScale';
@@ -18,6 +18,7 @@ import { colors } from '../../constants/colors';
 import { Rubik } from '../../constants/themeV2';
 import { formatMoney } from '../../lib/format';
 import { useOpenInfoMenu } from '../../hooks/use-info-menu';
+import { refreshBills } from '../../lib/bill';
 import { lastMonths, monthKey, monthName, monthSummary } from '../../lib/calc/monthly';
 import { LEGAL_UI_STRINGS } from '../../legal/LEGAL_UI_STRINGS_HE';
 import type { TripRecord } from '../../types/trip';
@@ -27,6 +28,7 @@ import type { TripRecord } from '../../types/trip';
 const BannerAd = Platform.OS === 'web' ? () => null : require('../../components/BannerAd').default;
 
 const KEY = 'tripHistory';
+const BILL_POLL_MS = 15_000; // live enough to see a friend pay; ~240 requests an hour at most, only with an open bill
 const SLIDE = 24;
 
 type ToastMsg = { text: string; undo?: TripRecord[]; error?: boolean };
@@ -84,12 +86,25 @@ export default function HistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
+      // who paid: the open bills' counts in the background, now and every 15s while this tab is on screen and the app
+      // is in front; refreshBills asks nothing once every bill is paid. The rows update when an answer changes something.
+      const pollBills = () => {
+        if (AppState.currentState !== 'active') return;
+        refreshBills({ fetchImpl: fetch, get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v) }).then((next) => {
+          const fresh = next && JSON.stringify(next);
+          if (!alive || !fresh || fresh === rawRef.current) return;
+          rawRef.current = fresh;
+          setTrips(next);
+        });
+      };
+      const poll = setInterval(pollBills, BILL_POLL_MS);
       (async () => {
         try {
           const raw = (await AsyncStorage.getItem(KEY)) ?? '';
           if (!alive) return;
           // same day: keep `now`, so coming back to the tab does not recompute and redraw everything
           setNow((n) => (new Date(n).toDateString() === new Date().toDateString() ? n : Date.now()));
+          pollBills();
           // unchanged history: keep the same objects so the memoized rows and hero skip re-rendering
           if (raw === rawRef.current) return;
           rawRef.current = raw;
@@ -101,6 +116,7 @@ export default function HistoryScreen() {
       })();
       return () => {
         alive = false;
+        clearInterval(poll);
       };
     }, []),
   );

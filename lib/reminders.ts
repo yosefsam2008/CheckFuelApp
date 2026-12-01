@@ -5,6 +5,7 @@ import { Href, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { planReminders } from './reminderPlan';
+import { billOpen, refreshBills } from './bill';
 import { refreshLicenses } from './vehicles/license';
 
 /** Reschedules the next 60 days and the license reminders. ask=true shows the permission prompt (after a saved trip
@@ -15,6 +16,9 @@ export async function syncReminders(ask: boolean) {
     // the registry check runs even without notification permission: the vehicles screen shows the date too
     const vehicles = await refreshLicenses({ fetchImpl: fetch, get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v) });
     const licenses = vehicles.flatMap((v) => (v.licenseUntil ? [{ name: v.name, until: v.licenseUntil }] : []));
+    // the paid counts first, so a bill everyone paid gets no nudge
+    const trips = (await refreshBills({ fetchImpl: fetch, get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v) })) ?? [];
+    const bills = trips.filter((t) => billOpen(t, Date.now())).map((t) => ({ to: t.to ?? '', sharedAt: t.timestamp }));
     // Android 13 shows the permission prompt only once a channel exists
     if (Platform.OS === 'android')
       await Notifications.setNotificationChannelAsync('reminders', { name: 'תזכורות', importance: Notifications.AndroidImportance.DEFAULT });
@@ -22,7 +26,7 @@ export async function syncReminders(ask: boolean) {
     if (status !== 'granted' && ask) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== 'granted') return;
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const r of planReminders(new Date(), 60, licenses))
+    for (const r of planReminders(new Date(), 60, licenses, bills))
       await Notifications.scheduleNotificationAsync({
         content: { body: r.body, data: { url: r.url } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'reminders' },

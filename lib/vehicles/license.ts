@@ -30,6 +30,15 @@ export const daysLeft = (iso: string, now: Date) =>
 /** "2027-10-26" -> "26.10.2027" */
 export const formatDay = (iso: string) => iso.split('-').reverse().join('.');
 
+/** The car card's test light: quiet month.year far off, a countdown from 30 days, "פג" after */
+export function testLight(iso: string, now: Date): { text: string; warn: boolean } {
+  const left = daysLeft(iso, now);
+  if (left < 0) return { text: 'הרישיון פג, צריך טסט', warn: true };
+  if (left <= 30) return { text: left === 0 ? 'טסט היום' : left === 1 ? 'טסט מחר' : `טסט בעוד ${left} ימים`, warn: true };
+  const [y, m] = iso.split('-');
+  return { text: `טסט עד ${m}.${y}`, warn: false };
+}
+
 const plateOf = (v: Vehicle) => (v.plate ?? '').replace(/\D/g, '');
 
 /** cars with a plate whose date is missing, near or past, and not asked about in the last day */

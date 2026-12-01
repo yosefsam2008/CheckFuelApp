@@ -25,3 +25,11 @@ assert.deepEqual(lic.map(day), ['9/26 10h', '10/19 10h'], 'a month and a week be
 assert.ok(lic[0].body.includes('Honda') && lic[0].body.includes('26.10'));
 for (const r of lic) assert.ok(!withCar.some((x) => x !== r && x.url === '/calculator' && Math.abs(+x.at - +r.at) < 2 * 86_400_000 && [9, 13].includes(x.at.getHours())), 'no weekly next to it');
 console.log('licenses ok');
+
+// an unpaid bill: one nudge the evening after it was shared, to the history tab; an old one only if still ahead
+const shared = new Date(2026, 10, 30, 9).getTime();
+const withBill = planReminders(now, 60, [], [{ to: 'אילת', sharedAt: shared }, { to: '', sharedAt: shared - 3 * 86_400_000 }]);
+const nudges = withBill.filter((r) => r.body.startsWith('עוד לא כולם שילמו'));
+assert.deepEqual(nudges.map(day), ['12/1 19h'], 'next evening; the bill from three days ago is past');
+assert.ok(nudges[0].body.includes('לאילת') && nudges[0].url === '/history');
+console.log('bills ok');

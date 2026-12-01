@@ -1,4 +1,5 @@
 // The image that goes out with "שלח לחברים": the result's dark card as a 4:5 picture (1080x1350 once captured).
+// No link on the picture: the download link rides in the message text, where chats make it tappable.
 // Rendered behind the result screen, never seen there; view-shot draws it into a file when the user shares.
 import React, { forwardRef } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
@@ -6,7 +7,6 @@ import { colors } from '../../constants/colors';
 import { LTR, NO_TOUCH } from '../../constants/rtl';
 import { Rubik } from '../../constants/themeV2';
 import { formatAmount } from '../../lib/format';
-import { STORE_URL } from '../../lib/growth';
 
 export const SHARE_W = 360;
 export const SHARE_H = 450;
@@ -64,7 +64,6 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard({ from, to, 
 
       <View style={styles.foot}>
         <Text style={styles.footText}>חושב ב־CheckFuel, מחשבון הדלק החינמי</Text>
-        <Text style={styles.url}>{`⁦${STORE_URL.replace('https://', '')}⁩`}</Text>
       </View>
     </View>
   );
@@ -89,5 +88,4 @@ const styles = StyleSheet.create({
   splitAmount: { fontFamily: Rubik.extra, fontSize: 26, color: colors.textInverse, fontVariant: ['tabular-nums'] },
   foot: { borderTopWidth: 1, borderTopColor: colors.lineInverse, paddingTop: 14, gap: 2 },
   footText: { fontFamily: Rubik.medium, fontSize: 13, color: colors.inkChip },
-  url: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMutedInverse },
 });

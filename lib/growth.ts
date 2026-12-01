@@ -29,12 +29,14 @@ export const markFirstOpen = () =>
 
 export type SplitShare = Parameters<typeof splitMessage>[0] & { people: number };
 
-/** The split text; the store link stays on the last line so chat apps make it tappable. */
-export const buildShareMessage = (s: SplitShare) => `${splitMessage(s, s.people)}\n${STORE_URL}`;
+/** The split text; the link stays alone on the last line so chat apps make it tappable. With a bill it is the payment
+ * page (which also offers the app); without one (offline, or alone in the car) the download page. */
+export const buildShareMessage = (s: SplitShare, billUrl?: string) =>
+  billUrl ? `${splitMessage(s, s.people)}\nלתשלום בביט או בפייבוקס:\n${billUrl}` : `${splitMessage(s, s.people)}\n${STORE_URL}`;
 
-/** The split text plus, when given, the result card as an image file (file:// from view-shot). */
-export async function shareSplit(s: SplitShare, image?: string) {
-  const message = buildShareMessage(s);
+/** The split text plus, when given, the result card as an image file (file:// from view-shot) and the bill's page. */
+export async function shareSplit(s: SplitShare, image?: string, billUrl?: string) {
+  const message = buildShareMessage(s, billUrl);
   let r: { action: string };
   if (image && Platform.OS === 'android') {
     // RN's Share has no file attachment on Android; react-native-share sends the image with the text as its caption.
@@ -88,6 +90,7 @@ export function useReviewAfterShare() {
     return () => sub.remove();
   }, []);
 }
+
 
 export const openStorePage = () =>
   Linking.openURL(Platform.OS === 'ios' ? `itms-apps://apps.apple.com/app/id${APP_STORE_ID}?action=write-review` : 'market://details?id=com.checkfuel.app').catch(() =>

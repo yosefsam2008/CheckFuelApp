@@ -2,9 +2,10 @@
 import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
 import MapPin from 'lucide-react-native/dist/esm/icons/map-pin';
 import Pencil from 'lucide-react-native/dist/esm/icons/pencil';
+import Send from 'lucide-react-native/dist/esm/icons/send';
 import Trash2 from 'lucide-react-native/dist/esm/icons/trash-2';
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Share, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -17,6 +18,7 @@ import { dur, EASE, ease, haptic } from '../../constants/motion';
 import { LTR, NO_TOUCH } from '../../constants/rtl';
 import { colors } from '../../constants/colors';
 import { Rubik } from '../../constants/themeV2';
+import { billLabel } from '../../lib/bill';
 import { dayLabel, tripTime } from '../../lib/calc/monthly';
 import { formatAmount, formatMoney } from '../../lib/format';
 import type { Vehicle } from '../../lib/tripCost';
@@ -25,7 +27,36 @@ import { PressableScale } from '../calculator/PressableScale';
 import { vehicleTitle } from '../calculator/VehiclePriceCard';
 import { LtrText } from './LtrText';
 
-const energyName = (t: TripRecord) => (t.energyType === 'electricity' ? 'חשמל' : t.fuelType === 'Diesel' ? 'סולר' : 'בנזין');
+/** the same bill page again, for whoever has not paid yet */
+const remindBill = (t: TripRecord) =>
+  Share.share({
+    message: [
+      `תזכורת קטנה: על הנסיעה${t.to ? ` ל${t.to}` : ''} כל אחד מעביר ${formatMoney(t.bill!.perPerson, { decimals: Number.isInteger(t.bill!.perPerson) ? 0 : 1 })}`,
+      ...(t.bill!.names?.length ? [`כבר שילמו: ${t.bill!.names.join(', ')}`] : []),
+      'לתשלום בביט או בפייבוקס:',
+      t.bill!.url,
+    ].join('\n'),
+  }).catch(() => {});
+
+/** The shared bill at a glance: one dot per passenger who owes the driver, filled once they marked "שילמתי". */
+function BillLine({ bill }: { bill: NonNullable<TripRecord['bill']> }) {
+  const n = Math.min(bill.paid ?? 0, bill.payers);
+  const all = n >= bill.payers;
+  return (
+    <View style={styles.bill} accessible accessibilityLabel={billLabel(bill)}>
+      <View style={styles.seats}>
+        {Array.from({ length: bill.payers }, (_, i) => (
+          <View key={i} style={[styles.seat, i < n && styles.seatPaid]} />
+        ))}
+      </View>
+      <Text style={[styles.billText, all && styles.billDone]} numberOfLines={1}>
+        {all ? 'כולם שילמו' : `${n} מתוך ${bill.payers} שילמו`}
+      </Text>
+    </View>
+  );
+}
+
+const energyName =(t: TripRecord) => (t.energyType === 'electricity' ? 'חשמל' : t.fuelType === 'Diesel' ? 'סולר' : 'בנזין');
 
 /** A detail cell rises in a little after the previous one (reading order) while the open progress `p` runs 0 -> 1 */
 function Cell({ p, i, children }: { p: SharedValue<number>; i: number; children: React.ReactNode }) {
@@ -77,7 +108,7 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
   const ev = trip.energyType === 'electricity';
   const used = trip.fuelConsumed;
   const consumption = trip.distance > 0 && used > 0 ? (ev ? (used / trip.distance) * 100 : trip.distance / used) : 0;
-  const unitPrice = used > 0 ? trip.totalCost / used : 0; // display only: totalCost = fuelConsumed * price
+  const unitPrice = used > 0 ? (trip.totalCost - (trip.toll ?? 0)) / used : 0; // display only: totalCost = fuelConsumed * price + toll
   const when = dayLabel(tripTime(trip), Date.now());
   const cost = formatMoney(trip.totalCost);
   const route = trip.from && trip.to ? `${trip.from} ← ${trip.to}` : '';
@@ -133,6 +164,7 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
           <Text style={styles.meta} numberOfLines={1}>
             {route ? `${when} · ${km}` : when}
           </Text>
+          {!!trip.bill && <BillLine bill={trip.bill} />}
         </View>
         <View {...LTR.props} style={[styles.amount, LTR.style]}>
           <Text style={styles.amountShekel}>₪</Text>
@@ -159,6 +191,11 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
                 </View>
               ))}
             </View>
+            {!!trip.bill?.names?.length && (
+              <Text style={styles.payers} numberOfLines={2}>
+                {`שילמו: ${trip.bill.names.join(', ')}`}
+              </Text>
+            )}
             <View style={styles.actions}>
               {confirming ? (
                 <FadeIn style={styles.confirm}>
@@ -177,6 +214,12 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
                   <LtrText style={styles.vehicle} numberOfLines={1}>
                     {vehicleTitle({ name: trip.vehicleName, model: trip.vehicleModel } as Vehicle)}
                   </LtrText>
+                  {!!trip.bill && (trip.bill.paid ?? 0) < trip.bill.payers && (
+                    <PressableScale onPress={() => remindBill(trip)} scaleTo={reduced ? 1 : 0.98} style={styles.remind} accessibilityRole="button" accessibilityLabel="שלח לחברים תזכורת לתשלום">
+                      <Send size={16} color={colors.text} strokeWidth={2} />
+                      <Text style={styles.remindText}>תזכורת לחברים</Text>
+                    </PressableScale>
+                  )}
                   <PressableScale onPress={() => setConfirming(true)} scaleTo={reduced ? 1 : 0.98} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="מחק נסיעה">
                     <Trash2 size={18} color={colors.textMuted} strokeWidth={2} />
                   </PressableScale>
@@ -199,6 +242,13 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontFamily: Rubik.bold, fontSize: 15, color: colors.text },
   meta: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  bill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  seats: { flexDirection: 'row', gap: 3 },
+  seat: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: colors.disabled },
+  seatPaid: { backgroundColor: colors.accent, borderColor: colors.accent },
+  billText: { fontFamily: Rubik.medium, fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  billDone: { color: colors.accentText },
+  payers: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMuted, paddingTop: 10, paddingHorizontal: 2 },
   amount: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
   amountShekel: { fontFamily: Rubik.bold, fontSize: 13, color: colors.accentText },
   amountNum: { fontFamily: Rubik.extra, fontSize: 19, color: colors.text, fontVariant: ['tabular-nums'] },
@@ -213,6 +263,8 @@ const styles = StyleSheet.create({
   actions: { minHeight: 52, justifyContent: 'center', paddingTop: 8 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   vehicle: { flex: 1, fontFamily: Rubik.regular, fontSize: 13, color: colors.textMuted, textAlign: 'right' },
+  remind: { height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remindText: { fontFamily: Rubik.semi, fontSize: 13, color: colors.text },
   iconBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   confirm: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   confirmQ: { fontFamily: Rubik.bold, fontSize: 14, color: colors.text },

@@ -26,11 +26,22 @@ async function readHistory(): Promise<TripRecord[]> {
 export const nextId = (history: TripRecord[], now: number) =>
   String(Math.max(now, ...history.map((t) => Number(t.id) + 1).filter(Number.isFinite)));
 
-export async function saveTrip(rec: TripRecord): Promise<'saved' | 'duplicate'> {
+/** `id`: the stored record's, the new one or the duplicate it matched, so a bill can be attached to it later */
+export async function saveTrip(rec: TripRecord): Promise<{ status: 'saved' | 'duplicate'; id: string }> {
   const history = await readHistory();
-  if (isDuplicateTrip(latest(history), rec)) return 'duplicate';
-  await AsyncStorage.setItem('tripHistory', JSON.stringify([...history, { ...rec, id: nextId(history, rec.timestamp) }]));
-  return 'saved';
+  const last = latest(history);
+  if (last && isDuplicateTrip(last, rec)) return { status: 'duplicate', id: last.id };
+  const id = nextId(history, rec.timestamp);
+  await AsyncStorage.setItem('tripHistory', JSON.stringify([...history, { ...rec, id }]));
+  return { status: 'saved', id };
+}
+
+/** puts a shared bill on a saved trip; false when the trip is gone */
+export async function attachBill(id: string, bill: NonNullable<TripRecord['bill']>) {
+  const history = await readHistory();
+  if (!history.some((t) => t.id === id)) return false;
+  await AsyncStorage.setItem('tripHistory', JSON.stringify(history.map((t) => (t.id === id ? { ...t, bill } : t))));
+  return true;
 }
 
 export async function removeTrip(id: string) {

@@ -2,6 +2,8 @@
 export type Reminder = { at: Date; body: string; url: '/calculator' | '/history' | '/vehicles' };
 /** a car's license expiry (YYYY-MM-DD) and the name the user gave it */
 export type License = { name: string; until: string };
+/** a shared trip bill some passengers have not marked as paid */
+export type OpenBill = { to: string; sharedAt: number };
 
 const WEEKEND = 'יוצאים לסופ״ש? בדוק כמה יעלה הדלק';
 const SPLIT = 'נוסעים כמה? בדוק כמה כל אחד שם';
@@ -18,15 +20,20 @@ const at = (d: Date, h: number) => new Date(d.getFullYear(), d.getMonth(), d.get
 
 /** The reminders for the next `days` days, at most one a week besides the dated ones.
  * License reminders (a month and a week before expiry) are planned however far off: they are few and they matter. */
-export function planReminders(now: Date, days = 60, licenses: License[] = []): Reminder[] {
-  const dated: Reminder[] = licenses.flatMap(({ name, until }) => {
+export function planReminders(now: Date, days = 60, licenses: License[] = [], bills: OpenBill[] = []): Reminder[] {
+  // a shared bill not everyone marked as paid: one nudge to the driver the next evening
+  const nudges: Reminder[] = bills.map(({ to, sharedAt }) => {
+    const d = new Date(sharedAt);
+    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 19), body: `עוד לא כולם שילמו על הנסיעה${to ? ` ל${to}` : ''}. אפשר לשלוח להם תזכורת מההיסטוריה`, url: '/history' as const };
+  });
+  const dated: Reminder[] = [...nudges, ...licenses.flatMap(({ name, until }) => {
     const [y, m, d] = until.split('-').map(Number);
     const date = `${d}.${m}`;
     return [
       { at: new Date(y, m - 1, d - 30, 10), body: `רישיון הרכב של ${name} בתוקף עד ${date}. זה הזמן לקבוע טסט`, url: '/vehicles' as const },
       { at: new Date(y, m - 1, d - 7, 10), body: `נשאר שבוע: רישיון הרכב של ${name} בתוקף עד ${date}. כבר עשית טסט?`, url: '/vehicles' as const },
     ];
-  });
+  })];
   const weekly: Reminder[] = [];
   for (let i = 0; i < days; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);

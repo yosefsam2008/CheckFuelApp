@@ -370,6 +370,7 @@ export default function CalculatorV2() {
             : { options: routeOptions, costs: calc.routeTotals, tolls: calc.routeTolls, selected: selectedRouteIndex, cheapest: calc.cheapestRouteIndex, onSelect: calc.selectRoute }
         }
         onSave={calc.saveToHistory}
+        onBillShared={calc.billShared}
         onClose={() => setResultOpen(false)}
       />
 

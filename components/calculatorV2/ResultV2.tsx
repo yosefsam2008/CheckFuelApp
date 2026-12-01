@@ -29,7 +29,9 @@ import { LTR } from '../../constants/rtl';
 import { colors } from '../../constants/colors';
 import { Rubik } from '../../constants/themeV2';
 import { formatAmount, roundHalf } from '../../lib/format';
+import { createBill } from '../../lib/bill';
 import { shareSplit } from '../../lib/growth';
+import type { TripBill } from '../../types/trip';
 import type { RouteOption } from '../../lib/route';
 import { formatDuration, RouteCards } from './RouteCards';
 import { ENTRANCE, useResultEntrance } from './ResultMotion';
@@ -55,6 +57,8 @@ interface Props {
   /** route choice; absent in manual-distance mode */
   routes?: ResultRoutes;
   onSave: () => void;
+  /** the split went out with this bill (the screen keeps it on the history record) */
+  onBillShared: (bill: TripBill) => void;
   onClose: () => void;
 }
 
@@ -67,7 +71,7 @@ export function ResultV2(props: Props) {
   );
 }
 
-function ResultBody({ visible, data, octane, routes, onSave, onClose }: Props & { data: ResultData }) {
+function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClose }: Props & { data: ResultData }) {
   const insets = useSafeAreaInsets();
   const [pax, setPax] = useState(2);
   const [paxDir, setPaxDir] = useState<1 | -1>(1);
@@ -108,10 +112,24 @@ function ResultBody({ visible, data, octane, routes, onSave, onClose }: Props & 
     setPaxDir(d);
     setPax(next);
   };
+  const [billSaved, setBillSaved] = useState(false);
+  // the bill this screen last shared: the same split again reuses its link; a change (passengers, route) replaces it
+  const lastBill = useRef<{ bill: TripBill; pax: number; total: number } | null>(null);
   const share = async () => {
-    // the picture is a bonus: if the capture fails the text and link still go out
-    const image = await captureRef(cardRef, { format: 'png', quality: 0.9, result: 'tmpfile', width: 1080, height: 1350 }).catch(() => undefined);
-    return shareSplit({ total: totalCost, km: result.distance, roundTrip, from, to, people: pax }, image);
+    const prev = lastBill.current;
+    const same = prev && prev.pax === pax && Math.abs(prev.total - totalCost) < 0.01;
+    // the picture and the bill are bonuses: if either fails, the text (with the download link) still goes out
+    const [image, bill] = await Promise.all([
+      captureRef(cardRef, { format: 'png', quality: 0.9, result: 'tmpfile', width: 1080, height: 1350 }).catch(() => undefined),
+      same ? prev.bill : createBill({ from, to, km: result.distance, roundTrip, total: totalCost, toll, people: pax }, prev?.bill),
+    ]);
+    if (bill) lastBill.current = { bill, pax, total: totalCost };
+    const r = await shareSplit({ total: totalCost, km: result.distance, roundTrip, from, to, people: pax }, image, bill?.url);
+    if (bill && r.action === Share.sharedAction) {
+      onBillShared(bill);
+      setBillSaved(true);
+    }
+    return r;
   };
   const single = routes?.options.length === 1 ? routes.options[0] : undefined;
 
@@ -207,11 +225,12 @@ function ResultBody({ visible, data, octane, routes, onSave, onClose }: Props & 
               <Text style={[styles.small, { fontSize: 11 }]}>נוסעים</Text>
             </View>
           </View>
-          <ShareButton share={share} />
+          {/* with passengers it sends the bill page (Bit or PayBox, "שילמתי"); alone it just shares the result */}
+          <ShareButton share={share} label={pax > 1 ? 'שלח לחברים לתשלום בביט' : 'שתף את החישוב'} />
         </Animated.View>
-  
+
         <Animated.View style={enter.share}>
-          <SaveButton onSave={onSave} />
+          <SaveButton onSave={onSave} saved={billSaved} />
         </Animated.View>
   
         {navApps.length > 0 && (
@@ -266,8 +285,10 @@ function PaxCount({ value, dir }: { value: number; dir: 1 | -1 }) {
 
 /** Labeled, under the split card: an unlabeled corner icon read as navigation and never said where the trip goes.
  * The icon swaps to a check and pops; the toast and closing the screen come from the hook. */
-function SaveButton({ onSave }: { onSave: () => void }) {
-  const [saved, setSaved] = useState(false);
+/** saved: set from outside when the trip went to history with its bill as it was shared */
+function SaveButton({ onSave, saved: savedBefore }: { onSave: () => void; saved?: boolean }) {
+  const [savedHere, setSaved] = useState(false);
+  const saved = savedHere || !!savedBefore;
   const s = useSharedValue(1);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
@@ -293,9 +314,11 @@ function SaveButton({ onSave }: { onSave: () => void }) {
   );
 }
 
-/** "שלח לחברים": only a completed share answers (plane flies off, check + "נשלח!" for 1.5s, then back). Cancel = nothing. */
-function ShareButton({ share }: { share: () => Promise<{ action: string }> }) {
+/** The share button: only a completed share answers (plane flies off, check + "נשלח!" for 1.5s, then back). Cancel = nothing.
+ * While the bill link is made (up to a few seconds offline) the label says so and a second tap is ignored. */
+function ShareButton({ share, label }: { share: () => Promise<{ action: string }>; label: string }) {
   const reduced = useReducedMotion();
+  const [busy, setBusy] = useState(false);
   const fly = useSharedValue(0); // plane flight 0..1
   const sent = useSharedValue(0); // crossfade plane + label -> check + "נשלח!"
   const pop = useSharedValue(1); // check scale
@@ -308,7 +331,10 @@ function ShareButton({ share }: { share: () => Promise<{ action: string }> }) {
   const sentLabel = useAnimatedStyle(() => ({ opacity: sent.value }));
 
   const press = async () => {
+    if (busy) return;
+    setBusy(true);
     const r = await share().catch(() => null);
+    setBusy(false);
     if (r?.action !== Share.sharedAction) return;
     const hold = 1500;
     if (reduced) {
@@ -322,7 +348,7 @@ function ShareButton({ share }: { share: () => Promise<{ action: string }> }) {
   };
 
   return (
-    <PressableScale style={styles.shareBtn} scaleTo={0.97} onPress={press} accessibilityRole="button" accessibilityLabel="שלח לחברים">
+    <PressableScale style={styles.shareBtn} scaleTo={0.97} onPress={press} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}>
       <View style={styles.shareIcon}>
         <Animated.View style={plane}>
           <Send size={18} color={colors.text} strokeWidth={2} />
@@ -332,7 +358,7 @@ function ShareButton({ share }: { share: () => Promise<{ action: string }> }) {
         </Animated.View>
       </View>
       <View>
-        <Animated.Text style={[styles.shareBtnText, idleLabel]}>שלח לחברים</Animated.Text>
+        <Animated.Text style={[styles.shareBtnText, idleLabel]}>{busy ? 'מכין את הקישור…' : label}</Animated.Text>
         <Animated.Text style={[styles.shareBtnText, StyleSheet.absoluteFill, styles.centerText, sentLabel]}>נשלח!</Animated.Text>
       </View>
     </PressableScale>

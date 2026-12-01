@@ -6,7 +6,9 @@ import { AppState, Linking, Platform, Share } from 'react-native';
 import { loadAdState } from './ads/policy';
 import { splitMessage } from './format';
 
-export const STORE_URL = 'https://play.google.com/store/apps/details?id=com.checkfuel.app';
+// one download page for both stores (it sends each phone to its own store), so every shared message carries it
+export const STORE_URL = 'https://checkfuel-seven.vercel.app';
+const APP_STORE_ID = '6777985598'; // eas.json submit.ios.ascAppId
 const K = { firstOpen: 'cf.firstOpen', pending: 'cf.reviewPending', askedAt: 'cf.reviewAskedAt', saves: 'cf.tripsSaved' };
 const DAY = 86_400_000;
 const MIN_AGE = 2 * DAY; // never in the first days of use
@@ -27,12 +29,27 @@ export const markFirstOpen = () =>
 
 export type SplitShare = Parameters<typeof splitMessage>[0] & { people: number };
 
-/** The split text; the store link stays on the last line so chat apps make it tappable. */
-// shortcut: no link on iOS (Apple rejects links to Google Play); add the App Store link once the app has an Apple ID.
-export const buildShareMessage = (s: SplitShare) => splitMessage(s, s.people) + (Platform.OS === 'android' ? `\n${STORE_URL}` : '');
+/** The split text; the link stays alone on the last line so chat apps make it tappable. With a bill it is the payment
+ * page (which also offers the app); without one (offline, or alone in the car) the download page. */
+export const buildShareMessage = (s: SplitShare, billUrl?: string) =>
+  billUrl ? `${splitMessage(s, s.people)}\nלתשלום בביט או בפייבוקס:\n${billUrl}` : `${splitMessage(s, s.people)}\n${STORE_URL}`;
 
-export async function shareSplit(s: SplitShare) {
-  const r = await Share.share({ message: buildShareMessage(s) });
+/** The split text plus, when given, the result card as an image file (file:// from view-shot) and the bill's page. */
+export async function shareSplit(s: SplitShare, image?: string, billUrl?: string) {
+  const message = buildShareMessage(s, billUrl);
+  let r: { action: string };
+  if (image && Platform.OS === 'android') {
+    // RN's Share has no file attachment on Android; react-native-share sends the image with the text as its caption.
+    // Required here, not imported: growth.check.ts runs this file under node.
+    // Any failure (a build without the native module throws synchronously) falls back to the text share.
+    const res = await (async () => {
+      const RNShare = require('react-native-share').default as typeof import('react-native-share').default;
+      return RNShare.open({ message, url: image, type: 'image/png', failOnCancel: false });
+    })().catch(() => null);
+    r = res ? { action: res.success ? Share.sharedAction : Share.dismissedAction } : await Share.share({ message });
+  } else {
+    r = await Share.share(image ? { message, url: image } : { message });
+  }
   if (r.action === Share.sharedAction) AsyncStorage.setItem(K.pending, '1').catch(() => {});
   return r;
 }
@@ -74,6 +91,8 @@ export function useReviewAfterShare() {
   }, []);
 }
 
-// shortcut: Android only (no App Store id yet); add the iOS itms-apps link when the app ships there.
+
 export const openStorePage = () =>
-  Linking.openURL('market://details?id=com.checkfuel.app').catch(() => Linking.openURL(STORE_URL).catch(() => {}));
+  Linking.openURL(Platform.OS === 'ios' ? `itms-apps://apps.apple.com/app/id${APP_STORE_ID}?action=write-review` : 'market://details?id=com.checkfuel.app').catch(() =>
+    Linking.openURL(Platform.OS === 'ios' ? `https://apps.apple.com/app/id${APP_STORE_ID}` : 'https://play.google.com/store/apps/details?id=com.checkfuel.app').catch(() => {}),
+  );

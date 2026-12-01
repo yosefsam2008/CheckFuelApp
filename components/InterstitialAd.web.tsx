@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react';
 
 interface InterstitialAdProps {
-  onAdComplete?: () => void;
-  onAdError?: (error: any) => void;
+  show: boolean;
+  onDone: () => void;
 }
 
-const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
+// web has no interstitials: done at once
+const InterstitialAd: React.FC<InterstitialAdProps> = ({ onDone }) => {
   useEffect(() => {
-    // On web, skip the ad immediately
-    onAdComplete?.();
+    onDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return null;

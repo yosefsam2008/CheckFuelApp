@@ -20,6 +20,7 @@ import { I18nManager } from 'react-native';
 import { colors } from '../constants/theme';
 import { initAds } from '../lib/ads/initAds';
 import { markFirstOpen, useReviewAfterShare } from '../lib/growth';
+import { useReminders } from '../lib/reminders';
 import { runAutoMigration } from '../lib/utils/evDataMigration';
 import * as Updates from 'expo-updates';
 
@@ -28,6 +29,7 @@ export default function RootLayout() {
     Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, Rubik_800ExtraBold }); // Rubik: CalculatorV2
 
   useReviewAfterShare();
+  useReminders(fontsLoaded); // the Stack must be mounted before a tapped reminder navigates
 
   useEffect(() => {
     markFirstOpen();

@@ -1,6 +1,6 @@
 // Run: npx ts-node --compiler-options {\"module\":\"commonjs\"} lib/calc/check/monthly.ts
 import assert from 'node:assert';
-import { dayLabel, lastMonths, monthKey, monthSummary, tripTime } from '../monthly';
+import { dayLabel, lastMonths, monthKey, monthSummary, paidBackThisYear, tripTime } from '../monthly';
 import type { TripRecord } from '../../../types/trip';
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -62,3 +62,10 @@ assert.equal(dayLabel(at(2026, 10, 12, 18, 22), now), '12.10 · 18:22');
 assert.equal(dayLabel(at(2026, 10, 18, 23, 59), at(2026, 10, 19, 0, 1)), 'אתמול · 23:59');
 
 console.log('monthly checks passed');
+
+// paid back this year: only paid passengers, capped at payers, only this calendar year
+const bill = (paid: number | undefined, payers = 3) => ({ id: 'b', url: 'u', payers, perPerson: 40, paid });
+const pb = [rec(at(2026, 3, 1), 160, { bill: bill(2) }), rec(at(2026, 5, 1), 160, { bill: bill(9) }), rec(at(2026, 6, 1), 160, { bill: bill(undefined) }), rec(at(2025, 12, 31), 160, { bill: bill(3) }), rec(at(2026, 7, 1), 50)];
+assert.equal(paidBackThisYear(pb, at(2026, 12, 1)), 80 + 120, '2 paid + capped at 3; none paid and last year left out');
+assert.equal(paidBackThisYear([], at(2026, 12, 1)), 0);
+console.log('paid back ok');

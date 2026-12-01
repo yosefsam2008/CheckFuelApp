@@ -64,3 +64,9 @@ export function dayLabel(ts: number, now: number): string {
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 export const monthName = (key: number): string => MONTHS[((key % 12) + 12) % 12];
 export const monthYear = (key: number): number => Math.floor(key / 12);
+
+/** What passengers marked as paid back on trips of `now`'s year (paid is the last known "שילמתי" count). */
+export const paidBackThisYear = (trips: TripRecord[], now: number): number => {
+  const y = new Date(now).getFullYear();
+  return trips.reduce((s, t) => (t.bill && new Date(tripTime(t)).getFullYear() === y ? s + t.bill.perPerson * Math.min(t.bill.paid ?? 0, t.bill.payers) : s), 0);
+};

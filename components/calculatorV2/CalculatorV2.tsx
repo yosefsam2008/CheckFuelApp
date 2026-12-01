@@ -33,6 +33,7 @@ import { RouteShapeBox } from './RouteShapeBox';
 import { Segmented } from './Segmented';
 
 const InterstitialAd = Platform.OS === 'web' ? () => null : require('../InterstitialAd').default;
+const BannerAd = Platform.OS === 'web' ? () => null : require('../BannerAd').default;
 
 const PRESETS = [10, 25, 50, 100];
 const COMMIT_DELAY = 280; // design motion #9: the sheet closes, then the values change
@@ -51,7 +52,7 @@ export default function CalculatorV2() {
   const { vehicle, vehicles, fuelPrice, octane, prefs, manual, manualText, roundTrip, km, missing, routeStatus, routeError, originPlace, originStatus, destPlace } = calc;
 
   // a trip-type or route change on the result screen re-prices the shown result
-  const { refreshResult, routeOptions, routeTrips, selectedRouteIndex } = calc;
+  const { refreshResult, routeOptions, selectedRouteIndex } = calc;
   useEffect(() => {
     if (resultOpen) refreshResult();
   }, [roundTrip, selectedRouteIndex]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -306,6 +307,9 @@ export default function CalculatorV2() {
             </View>
             <ChevronLeft size={18} color={colors.textMuted} strokeWidth={2} />
           </Pressable>
+
+          {/* below every input, so it never sits between the user and the next field; the fixed CTA is 28px+ away */}
+          <BannerAd style={styles.banner} />
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -363,26 +367,15 @@ export default function CalculatorV2() {
         routes={
           manual || !routeOptions.length
             ? undefined
-            : { options: routeOptions, costs: routeTrips.map((t) => t?.totalCost ?? null), selected: selectedRouteIndex, cheapest: calc.cheapestRouteIndex, onSelect: calc.selectRoute }
+            : { options: routeOptions, costs: calc.routeTotals, tolls: calc.routeTolls, selected: selectedRouteIndex, cheapest: calc.cheapestRouteIndex, onSelect: calc.selectRoute }
         }
         onSave={calc.saveToHistory}
+        onBillShared={calc.billShared}
         onClose={() => setResultOpen(false)}
       />
 
-      {calc.showInterstitialAd && (
-        <View style={styles.adOverlay}>
-          <ActivityIndicator size="large" color={colors.accentTextLarge} />
-          <Text style={styles.adTitle}>מכינים תוצאות...</Text>
-          <Text style={styles.small}>צפייה בפרסומת קצרה עוזרת לנו לשמור על האפליקציה חינמית</Text>
-          <InterstitialAd
-            onAdComplete={calc.openResult}
-            onAdError={(error: unknown) => {
-              if (__DEV__) console.log('Ad error:', error);
-              calc.openResult();
-            }}
-          />
-        </View>
-      )}
+      {/* loads while the result is open, shows after it closes (never between "חשב" and the result) */}
+      {calc.adDue && <InterstitialAd show={!resultOpen} onDone={calc.adDone} />}
     </View>
   );
 }
@@ -449,6 +442,5 @@ const styles = StyleSheet.create({
   ctaText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.textInverse },
   toast: { position: 'absolute', left: 16, right: 16, backgroundColor: colors.surfaceInverse, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' },
   toastText: { fontFamily: Rubik.bold, fontSize: 14, color: colors.textInverse },
-  adOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surfaceSunken, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
-  adTitle: { fontFamily: Rubik.extra, fontSize: 17, color: colors.text, marginTop: 8 },
+  banner: { alignItems: 'center', marginTop: 4 },
 });

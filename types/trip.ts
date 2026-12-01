@@ -17,4 +17,20 @@ export interface TripRecord {
   // place labels of a routed trip; missing on manual-distance and older trips
   from?: string;
   to?: string;
+  /** road 6 part of totalCost (both ways on a round trip); missing = none or an older trip */
+  toll?: number;
+  /** the trip bill shared with the passengers (lib/bill.ts); paid = last known count of "שילמתי" */
+  bill?: TripBill;
+}
+
+export interface TripBill {
+  id: string;
+  url: string;
+  payers: number; // passengers who owe the driver (people - 1)
+  perPerson: number;
+  paid?: number;
+  /** names the passengers typed next to "שילמתי", last known */
+  names?: string[];
+  /** proves to the server this phone made the bill, so a re-share can replace it; never shared */
+  key?: string;
 }

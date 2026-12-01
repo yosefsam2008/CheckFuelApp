@@ -17,19 +17,22 @@ export const formatDuration = (min: number) => (min < 60 ? `${min} דק׳` : `${
 
 interface Props {
   options: RouteOption[];
+  /** fuel plus road 6 toll */
   costs: (number | null)[];
+  /** road 6 toll per route, 0 off road 6 */
+  tolls?: number[];
   selected: number;
   cheapest: number;
   onSelect: (i: number) => void;
 }
 
-export function RouteCards({ options, costs, selected, cheapest, onSelect }: Props) {
+export function RouteCards({ options, costs, tolls, selected, cheapest, onSelect }: Props) {
   const fade = { transitionDuration: `${useReducedMotion() ? DUR.fade : 200}ms` };
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="בחירת מסלול">
       {options.map((o, i) => {
         const on = i === selected;
-        const time = `${formatDuration(o.durationMin)}${o.hasToll ? ' · אגרה' : ''}`;
+        const time = `${formatDuration(o.durationMin)}${tolls?.[i] ? ' · כביש 6' : o.hasToll ? ' · אגרה' : ''}`;
         const cost = costs[i];
         return (
           <Pressable

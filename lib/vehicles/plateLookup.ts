@@ -13,6 +13,7 @@ import {
 } from "../data/fuelData";
 import { Vehicle } from "../data/vehiclesData";
 import { estimateVehicleWeight } from "../data/vehicleWeightLookup";
+import { isoDay } from "./license";
 
 const VEHICLE_APIS = [
   { type: "car", id: "053cea08-09bc-40ec-8f7a-156f0677aff3" },
@@ -474,6 +475,7 @@ export async function lookupPlate(
         fueltype: parsed.fuelType, 
         year: parsed.year ?? new Date().getFullYear(),
         mishkal_kolel: effectiveMishkalKolel,
+        licenseUntil: isoDay(found.record.tokef_dt),
       };
 
   return { status: 'found', vehicle: newVehicle };

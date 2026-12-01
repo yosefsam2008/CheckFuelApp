@@ -1,7 +1,7 @@
 // In-app legal text (Hebrew). Privacy mirrors legal/privacy-policy.html: change both together.
-export const LEGAL_UPDATED = '20 באוקטובר 2026';
+export const LEGAL_UPDATED = '1 בדצמבר 2026';
 /** bump only on a material change: every user sees the welcome sheet again and re-accepts */
-export const LEGAL_VERSION = '2';
+export const LEGAL_VERSION = '3';
 export const OPERATOR = 'yoyosamaApps';
 export const CONTACT_EMAIL = 'yosef2030485@gmail.com';
 
@@ -21,7 +21,7 @@ const terms: LegalDoc = {
       title: 'מי אנחנו ומתי התנאים חלים',
       body: [
         `CheckFuel ("האפליקציה") מפותחת ומופעלת על ידי ${OPERATOR}, מישראל ("אנחנו"). השימוש באפליקציה הוא הסכמה לתנאים האלה ולמדיניות הפרטיות. אם אינכם מסכימים, אל תשתמשו באפליקציה.`,
-        'האפליקציה מיועדת לבני 18 ומעלה.',
+        'האפליקציה מיועדת לבני 17 ומעלה, גיל רישיון הנהיגה.',
       ],
     },
     {
@@ -174,7 +174,7 @@ const privacy: LegalDoc = {
     },
     {
       title: 'קטינים',
-      body: ['האפליקציה מיועדת לבני 18 ומעלה, ואנחנו לא אוספים ביודעין מידע על קטינים.'],
+      body: ['האפליקציה מיועדת לבני 17 ומעלה, ואנחנו לא אוספים ביודעין מידע על מי שצעיר מזה.'],
     },
     {
       title: 'שינויים במדיניות',

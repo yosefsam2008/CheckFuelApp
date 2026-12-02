@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
+import mobileAds, { AdsConsent, MaxAdContentRating } from 'react-native-google-mobile-ads';
 
 let initPromise: Promise<boolean> | null = null;
 let allowed = false;
@@ -21,7 +21,11 @@ export function initAds(): Promise<boolean> {
       // App isn't distributed in the EEA, so no UMP form is configured; a consent error must not block ads.
       const info = await AdsConsent.gatherConsent().catch(() => null);
       if (info && !info.canRequestAds) return false;
-      if (__DEV__) await mobileAds().setRequestConfiguration({ testDeviceIdentifiers: ['EMULATOR'] });
+      // users may be 17: no mature-rated ads
+      await mobileAds().setRequestConfiguration({
+        maxAdContentRating: MaxAdContentRating.T,
+        ...(__DEV__ && { testDeviceIdentifiers: ['EMULATOR'] }),
+      });
       await mobileAds().initialize();
       allowed = true;
       listeners.forEach((cb) => cb());

@@ -9,13 +9,13 @@ console.log(plan.map((r) => `${day(r)}  ${r.body}`).join('\n'));
 
 assert.ok(plan.every((r) => r.at > now), 'nothing in the past');
 assert.ok(plan.length < 64, 'iOS keeps at most 64 pending');
-assert.ok(plan.some((r) => day(r) === '11/30 19h'), 'price change tonight (last of month)');
+assert.ok(plan.every((r) => +r.at - +now <= 28 * 86_400_000), 'four weeks ahead only: an inactive user stops hearing from us');
 assert.ok(plan.some((r) => day(r) === '12/2 18h'), 'Hanukkah trip');
+assert.ok(!plan.some((r) => day(r) === '11/30 19h'), 'the price change two days before the holiday gives way to it');
 assert.ok(plan.some((r) => day(r) === '12/25 20h' && r.url === '/history'), 'monthly spend');
-// weekly ones never closer than two days to each other or to a dated one
-for (let i = 1; i < plan.length; i++) assert.ok(+plan[i].at - +plan[i - 1].at >= 86_400_000, `too close: ${day(plan[i - 1])} / ${day(plan[i])}`);
-const weekly = plan.filter((r) => [4, 5].includes(r.at.getDay()) && [9, 13].includes(r.at.getHours()));
-for (let i = 1; i < weekly.length; i++) assert.ok(+weekly[i].at - +weekly[i - 1].at > 5 * 86_400_000, 'at most one weekly a week');
+// at most one non-essential reminder a week
+for (let i = 1; i < plan.length; i++) assert.ok(+plan[i].at - +plan[i - 1].at >= 6 * 86_400_000, `too close: ${day(plan[i - 1])} / ${day(plan[i])}`);
+assert.ok(planReminders(now, 60).length <= 9, 'about one a week even over 60 days');
 console.log('ok');
 
 // license reminders: a month and a week before, at 10:00, to the vehicles tab; past ones dropped; never near a weekly one

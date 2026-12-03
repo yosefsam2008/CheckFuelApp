@@ -8,7 +8,7 @@ import { planReminders } from './reminderPlan';
 import { billOpen, refreshBills } from './bill';
 import { refreshLicenses } from './vehicles/license';
 
-/** Reschedules the next 60 days and the license reminders. ask=true shows the permission prompt (after a saved trip
+/** Reschedules the next 28 days and the license reminders. ask=true shows the permission prompt (after a saved trip
  * or a car added by plate); false only refreshes. */
 export async function syncReminders(ask: boolean) {
   if (Platform.OS === 'web') return;
@@ -27,7 +27,7 @@ export async function syncReminders(ask: boolean) {
     if (status !== 'granted' && ask) ({ status } = await Notifications.requestPermissionsAsync());
     if (status !== 'granted') return;
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const r of planReminders(new Date(), 60, licenses, bills, last && { to: last.to!, cost: last.totalCost }))
+    for (const r of planReminders(new Date(), 28, licenses, bills, last && { to: last.to!, cost: last.totalCost }))
       await Notifications.scheduleNotificationAsync({
         content: { body: r.body, data: { url: r.url } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'reminders' },

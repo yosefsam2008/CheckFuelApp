@@ -61,8 +61,9 @@ export interface BillIO {
 export async function refreshBills(io: BillIO, now = Date.now()): Promise<TripRecord[] | null> {
   const read = async (): Promise<TripRecord[]> => JSON.parse((await io.get('tripHistory')) ?? '[]');
   try {
-    const open = (await read()).filter((t) => billOpen(t, now)).slice(-30);
-    if (!open.length) return await read();
+    const stored = await read();
+    const open = stored.filter((t) => billOpen(t, now)).slice(-30);
+    if (!open.length) return stored; // no request ran, so nothing can have changed since the read
     const r = await request(`${BILL_API}?ids=${open.map((t) => t.bill!.id).join(',')}`, {}, io.fetchImpl, 5000).catch(() => null);
     const paid: Record<string, number> = r?.paid ?? {};
     const names: Record<string, string[]> = r?.names ?? {};

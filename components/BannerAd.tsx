@@ -16,7 +16,8 @@ interface AdBannerProps {
   size?: any; // e.g. BannerAdSize.ANCHORED_ADAPTIVE_BANNER or BannerAdSize.MEDIUM_RECTANGLE
 }
 
-export default function AdBanner({ style, size = BannerAdSize.ANCHORED_ADAPTIVE_BANNER }: AdBannerProps) {
+// memo: the calculator re-renders on every keystroke; the banner's props never change with it
+export default React.memo(function AdBanner({ style, size = BannerAdSize.ANCHORED_ADAPTIVE_BANNER }: AdBannerProps) {
   const [adLoaded, setAdLoaded] = useState(false);
   const allowed = useAdsAllowed();
   // the native AdView is heavy to create: mounting it with the screen made each tab's first open stutter.
@@ -80,7 +81,7 @@ export default function AdBanner({ style, size = BannerAdSize.ANCHORED_ADAPTIVE_
       />}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   adContainer: {

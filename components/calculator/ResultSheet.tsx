@@ -30,6 +30,7 @@ export interface ResultData {
   vehicle: Vehicle;
   roundTrip: boolean;
   toll: number; // road 6 for the whole trip (both ways on a round trip); 0 off road 6 and in manual-distance mode
+  extra: number; // the driver's ₪ per km times the trip's km; 0 when not set
   destination: string; // navigation query; empty in manual-distance mode
   from: string; // place names for the split message
   to: string;

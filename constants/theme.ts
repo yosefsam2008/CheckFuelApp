@@ -1,9 +1,11 @@
 // Contrast-checked text/fill colors live in tokens.ts (no react-native import, so scripts/contrast-check.ts runs in node).
 // The calculator design tokens (colors, radius, space, shadow, Heebo) are below and are the source of truth.
+import { isDark } from './scheme';
+
 export * from './tokens';
 
 // CheckFuel calculator tokens. Original palette restored from git (commit c963f14, the COLORS object in calculator.tsx).
-export const colors = {
+const light = {
   bg: '#F2F2F7',
   surface: '#FFFFFF',
   subtle: '#FAFAFC',
@@ -44,6 +46,27 @@ export const colors = {
   fadeBg: 'rgba(242,242,247,0)',
   greenShadow: 'rgba(52,199,89,0.40)',
 };
+
+const dark: Partial<typeof light> = {
+  bg: '#0B100D',
+  surface: '#161E19',
+  subtle: '#0B100D',
+  text: '#F2F6F2',
+  textMuted: '#9DABA2',
+  divider: '#29362E',
+  guideFill: '#16331F',
+  guideText: '#5FDB86',
+  selectedFill: '#1D4A2B',
+  selectedText: '#7BE39B',
+  infoBg: '#12283D',
+  infoText: '#6CB6FF',
+  warnBg: '#3A2710',
+  warnText: '#FFB86B',
+  scrim: 'rgba(0,0,0,0.62)',
+  fadeBg: 'rgba(11,16,13,0)',
+};
+
+export const colors = isDark ? { ...light, ...dark } : light;
 
 export const radius = { card: 22, tile: 14, pill: 999, sheet: 28 };
 

@@ -15,12 +15,17 @@ export interface Vehicle {
   year?: number;
 }
 
+// shortcut: rough real-world figures by size, used until a vehicle is added; a plate lookup gives the car's own
+const typical = (id: string, name: string, avgConsumption: number): Vehicle => ({ id, name, model: '', engine: '', fueltype: 'Gasoline', avgConsumption });
+export const TYPICAL_CARS: Vehicle[] = [typical('typical-small', 'רכב קטן', 16), typical('typical-family', 'רכב משפחתי', 14), typical('typical-large', 'רכב גדול', 11)];
+
 export type DriveMode = 'eco' | 'normal' | 'sport';
 export interface TripPrefs {
   mode: DriveMode;
   ac: boolean;
+  perKm: number; // ₪ added per km driven (pay-per-km insurance, wear); 0 = none
 }
-export const DEFAULT_PREFS: TripPrefs = { mode: 'normal', ac: true };
+export const DEFAULT_PREFS: TripPrefs = { mode: 'normal', ac: true, perKm: 0 };
 
 // Multipliers on fuel/energy used, applied on top of the formula's own result
 export const MODE_FACTOR: Record<DriveMode, number> = { eco: 0.93, normal: 1, sport: 1.12 };
@@ -73,6 +78,9 @@ export function computeTrip(vehicle: Vehicle, km: number, price: number, prefs: 
 // shortcut: the price feed has no 98 price, so 98 is shown as the 95 price plus this estimate; replace when the feed has it
 export const OCTANE_98_PREMIUM = 0.5;
 export type Octane = '95' | '98';
+
+/** Keeps what is typed as ₪ per km in a valid shape, up to 99.99. */
+export const cleanPerKm = (t: string) => t.replace(',', '.').match(/^\d{0,2}(\.\d{0,2})?/)![0];
 
 /** Same price pick as the old wizard's auto-fill; 98 only applies to petrol. */
 export function priceFor(vehicle: Vehicle, prices: FuelPrices, octane: Octane = '95'): number {

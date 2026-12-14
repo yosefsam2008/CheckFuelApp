@@ -5,6 +5,7 @@ import Check from 'lucide-react-native/dist/esm/icons/check';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import History from 'lucide-react-native/dist/esm/icons/history';
 import Navigation from 'lucide-react-native/dist/esm/icons/navigation';
+import Plus from 'lucide-react-native/dist/esm/icons/plus';
 import Send from 'lucide-react-native/dist/esm/icons/send';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -60,6 +61,8 @@ interface Props {
   /** the split went out with this bill (the screen keeps it on the history record) */
   onBillShared: (bill: TripBill) => void;
   onClose: () => void;
+  /** set when the trip was priced with a typical car: offers the exact price by license plate */
+  onAddVehicle?: () => void;
 }
 
 export function ResultV2(props: Props) {
@@ -71,14 +74,14 @@ export function ResultV2(props: Props) {
   );
 }
 
-function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClose }: Props & { data: ResultData }) {
+function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClose, onAddVehicle }: Props & { data: ResultData }) {
   const insets = useSafeAreaInsets();
   const [pax, setPax] = useState(2);
   const [paxDir, setPaxDir] = useState<1 | -1>(1);
   const [landed, setLanded] = useState(false); // the total's entry roll has landed
   const [navApps, setNavApps] = useState<NavApp[]>([]);
   const destination = data.destination;
-  const totalCost = data.result.totalCost + data.toll; // fuel plus road 6: what the trip costs, split and shared
+  const totalCost = data.result.totalCost + data.toll + data.extra; // fuel, road 6 and the ₪ per km: what the trip costs, split and shared
   const total = formatAmount(totalCost, 0);
   const cardRef = useRef<View>(null);
   const enter = useResultEntrance();
@@ -95,7 +98,7 @@ function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClo
     if (visible) AccessibilityInfo.announceForAccessibility(`העלות המשוערת לנסיעה ${total} שקלים`);
   }, [visible, total]);
 
-  const { result, unitPrice, vehicle, roundTrip, from, to, toll } = data;
+  const { result, unitPrice, vehicle, roundTrip, from, to, toll, extra } = data;
   const ev = result.energyType === 'electricity';
   const perPerson = roundHalf(totalCost / pax); // same rounding as formatShare
   const stepPax = (d: 1 | -1) => {
@@ -135,7 +138,7 @@ function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClo
 
   return (
     <View style={styles.screen}>
-      <ShareCard ref={cardRef} from={from} to={to} km={result.distance} roundTrip={roundTrip} total={totalCost} toll={toll} pax={pax} perPerson={perPerson} />
+      <ShareCard ref={cardRef} from={from} to={to} km={result.distance} roundTrip={roundTrip} total={totalCost} toll={toll} extra={extra} pax={pax} perPerson={perPerson} />
       <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.top}>
           <Pressable style={styles.iconBtn} onPress={onClose} accessibilityRole="button" accessibilityLabel="חזרה">
@@ -167,9 +170,10 @@ function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClo
         <Animated.View style={[styles.hero, enter.hero]}>
           <View style={{ gap: 6 }}>
             <View style={styles.line}>
-              <Text style={styles.heroLabel}>{`${ev ? 'עלות טעינה' : 'עלות דלק'}${toll > 0 ? ' ואגרה' : ''}`}</Text>
+              <Text style={styles.heroLabel}>{extra > 0 ? 'עלות הנסיעה' : `${ev ? 'עלות טעינה' : 'עלות דלק'}${toll > 0 ? ' ואגרה' : ''}`}</Text>
               {toll > 0 && <Text style={styles.heroLabel}>{`כולל כביש 6 · ⁦₪${formatAmount(toll, 0)}⁩`}</Text>}
             </View>
+            {extra > 0 && <Text style={styles.heroLabel}>{`כולל תוספת לק״מ · ⁦₪${formatAmount(extra, 0)}⁩`}</Text>}
             <View {...LTR.props} style={[styles.totalRow, LTR.style]} accessible accessibilityLabel={`${total} שקלים`}>
               <Text style={styles.heroShekel}>₪</Text>
               <RollingNumber
@@ -193,6 +197,18 @@ function ResultBody({ visible, data, octane, routes, onSave, onBillShared, onClo
           </View>
         </Animated.View>
   
+        {onAddVehicle && (
+          <Animated.View style={enter.share}>
+            <PressableScale style={styles.exact} scaleTo={0.97} onPress={onAddVehicle} accessibilityRole="button">
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.exactTitle}>זו הערכה לפי {vehicle.name} ממוצע</Text>
+                <Text style={styles.exactText}>הוסיפו מספר רישוי, והמחיר יהיה מדויק יותר</Text>
+              </View>
+              <Plus size={20} color={colors.accentText} strokeWidth={2.4} />
+            </PressableScale>
+          </Animated.View>
+        )}
+
         <Animated.View style={[styles.card, styles.shareCard, enter.share]}>
           <View style={styles.shareTop}>
             <View style={{ gap: 6 }}>
@@ -351,10 +367,10 @@ function ShareButton({ share, label }: { share: () => Promise<{ action: string }
     <PressableScale style={styles.shareBtn} scaleTo={0.97} onPress={press} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }}>
       <View style={styles.shareIcon}>
         <Animated.View style={plane}>
-          <Send size={18} color={colors.text} strokeWidth={2} />
+          <Send size={18} color={colors.onAccent} strokeWidth={2} />
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, styles.center, check]}>
-          <Check size={18} color={colors.text} strokeWidth={2.4} />
+          <Check size={18} color={colors.onAccent} strokeWidth={2.4} />
         </Animated.View>
       </View>
       <View>
@@ -391,6 +407,9 @@ const styles = StyleSheet.create({
   stepText: { fontFamily: Rubik.regular, fontSize: 22, color: colors.text },
   pax: { width: 30, height: 24, alignItems: 'center', justifyContent: 'center' },
   paxText: { position: 'absolute', fontFamily: Rubik.bold, fontSize: 18, color: colors.text, fontVariant: ['tabular-nums'] },
+  exact: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, paddingVertical: 12, paddingHorizontal: 16 },
+  exactTitle: { fontFamily: Rubik.semi, fontSize: 14, color: colors.text },
+  exactText: { fontFamily: Rubik.regular, fontSize: 13, color: colors.accentText },
   shareCard: { borderRadius: 24, padding: 18, paddingVertical: 18, gap: 16 },
   shareTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   shareShekel: { fontFamily: Rubik.bold, fontSize: 22, color: colors.accentText },
@@ -398,7 +417,7 @@ const styles = StyleSheet.create({
   shareIcon: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
-  shareBtnText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.text },
+  shareBtnText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.onAccent },
   navRow: { flexDirection: 'row', borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
   navBtn: { flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   navBorder: { borderStartWidth: 1, borderStartColor: colors.line },

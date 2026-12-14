@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   // same header as the calculator (CalculatorV2)
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: 4, paddingBottom: 6 },
   logo: { flexDirection: 'row', alignItems: 'flex-end' },
-  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1 },
+  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1, tintColor: colors.text },
   heck: { fontFamily: Rubik.medium, fontSize: 24, letterSpacing: -0.5, lineHeight: 26, color: colors.text },
   fuel: { fontFamily: Rubik.bold, color: colors.accentTextLarge },
   infoBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: Rubik.extra, fontSize: 17, color: colors.text },
   emptySub: { fontFamily: Rubik.regular, fontSize: 14, color: colors.textMuted },
   cta: { height: 44, marginTop: 10, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { fontFamily: Rubik.bold, fontSize: 14, color: colors.text },
+  ctaText: { fontFamily: Rubik.bold, fontSize: 14, color: colors.onAccent },
 
   toast: { position: 'absolute', start: 16, end: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: colors.surfaceInverse, borderRadius: 14, paddingVertical: 4, paddingStart: 18, paddingEnd: 8, minHeight: 48 },
   toastText: { fontFamily: Rubik.bold, fontSize: 14, color: colors.textInverse, flexShrink: 1 },

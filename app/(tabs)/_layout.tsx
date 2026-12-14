@@ -5,6 +5,7 @@ import { Tabs } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
 import ExternalLink from 'lucide-react-native/dist/esm/icons/external-link';
+import Moon from 'lucide-react-native/dist/esm/icons/moon';
 import Scale from 'lucide-react-native/dist/esm/icons/scale';
 import SlidersHorizontal from 'lucide-react-native/dist/esm/icons/sliders-horizontal';
 import Star from 'lucide-react-native/dist/esm/icons/star';
@@ -14,6 +15,7 @@ import { Alert, Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, To
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Updates from 'expo-updates';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Toggle } from '../../components/calculatorV2/Toggle';
 import { CheckFuelTabBar } from '../../components/nav/CheckFuelTabBar';
 import { FirstLaunchModal, LEGAL_VERSION_KEY } from '../../components/modals/FirstLaunchModal';
 import { LEGAL_VERSION } from '../../legal/LEGAL_CONTENT_HE';
@@ -22,6 +24,7 @@ import { PRIVACY_POLICY_URL } from '../../legal/LEGAL_UI_STRINGS_HE';
 import { privacyOptionsRequired, showPrivacyOptions } from '../../lib/ads/initAds';
 import { openStorePage } from '../../lib/growth';
 import { colors } from '../../constants/colors';
+import { isDark, setDark } from '../../constants/scheme';
 import { LTR } from '../../constants/rtl';
 import { Rubik } from '../../constants/themeV2';
 import LegalScreen from '../LegalScreen';
@@ -119,6 +122,17 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
             </Text>
             <Text style={styles.lead}>הרכבים וההיסטוריה שלך נשמרים רק במכשיר הזה.</Text>
 
+            <View style={[styles.group, styles.groupGap]}>
+              {/* the app reloads in the other colors, so the switch never has to change in place */}
+              <View style={styles.row}>
+                <View style={styles.tile}>
+                  <Moon size={18} color={colors.text} strokeWidth={2} />
+                </View>
+                <Text style={[styles.rowLabel, styles.rowText]}>מצב כהה</Text>
+                <Toggle value={isDark} onChange={setDark} label="מצב כהה" />
+              </View>
+            </View>
+
             <View style={styles.group}>
               <MenuRow icon={<Scale size={18} color={colors.text} strokeWidth={2} />} label="הצהרות משפטיות" sub="תנאי שימוש והגבלת אחריות" trail="chevron" onPress={() => setView('legal')} role="button" />
               <MenuRow divider icon={<ExternalLink size={18} color={colors.text} strokeWidth={2} />} label="מדיניות פרטיות" sub="נפתח באתר" trail="external" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} role="link" />
@@ -209,7 +223,7 @@ export default function TabsLayout() {
               <MaterialIcons name="info-outline" size={28} color={TEAL} />
             </TouchableOpacity>
           ),
-          sceneStyle: { backgroundColor: '#f5f7fa' },
+          sceneStyle: { backgroundColor: colors.surface },
           // background tabs stop re-rendering while another tab is shown
           freezeOnBlur: true,
         }}
@@ -252,17 +266,18 @@ const styles = StyleSheet.create({
   panel: { width: 310, maxWidth: '86%', backgroundColor: colors.surface, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   logo: { flexDirection: 'row', alignItems: 'flex-end' },
-  mark: { width: 24, height: 24, marginRight: -1, marginBottom: 1 },
+  mark: { width: 24, height: 24, marginRight: -1, marginBottom: 1, tintColor: colors.text },
   heck: { fontFamily: Rubik.medium, fontSize: 21, letterSpacing: -0.4, lineHeight: 24, color: colors.text },
   fuel: { fontFamily: Rubik.bold, color: colors.accentTextLarge },
   close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: Rubik.extra, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.text, marginTop: 22, marginHorizontal: 4 },
   lead: { fontFamily: Rubik.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 4, marginBottom: 18, marginHorizontal: 4 },
   group: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line, borderRadius: 22, paddingHorizontal: 14 },
+  groupGap: { marginBottom: 12 },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.lineSubtle },
   tile: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  tileDanger: { backgroundColor: '#FBEAEA' },
+  tileDanger: { backgroundColor: 'rgba(201,58,58,0.11)' },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowLabel: { fontFamily: Rubik.bold, fontSize: 15, color: colors.text },
   rowSub: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMuted },

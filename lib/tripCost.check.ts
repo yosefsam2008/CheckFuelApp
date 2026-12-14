@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 require.cache[require.resolve('@react-native-async-storage/async-storage')] = { exports: { default: {} } } as NodeModule;
 
 const { calculateAdjustedConsumption, calculateVehicleAge } = require('./data/fuelConsumptionAdjustments');
-const { computeTrip, DEFAULT_PREFS, priceFor, tripInputs, PRICE_HINT, routeCosts, cheapestIndex } = require('./tripCost') as typeof import('./tripCost');
+const { computeTrip, DEFAULT_PREFS, priceFor, tripInputs, PRICE_HINT, routeCosts, cheapestIndex, cleanPerKm } = require('./tripCost') as typeof import('./tripCost');
 const { decodePolyline, routeOptions } = require('./route') as typeof import('./route');
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -85,12 +85,17 @@ assert.deepEqual(routeOptions({ distanceMeters: 1000, durationSeconds: 90 }), [{
 
 // each route's cost is exactly computeTrip with that route's km (one way and round trip)
 for (const roundTrip of [false, true]) {
-  const prefs = { mode: 'eco' as const, ac: true };
+  const prefs = { mode: 'eco' as const, ac: true, perKm: 0 };
   const trips = routeCosts(opts.map((o) => o.distanceKm), { vehicle: car, roundTrip, fuelPrice: '7.5' }, prefs);
   opts.forEach((o, i) => assert.deepEqual(trips[i], computeTrip(car, o.distanceKm * (roundTrip ? 2 : 1), 7.5, prefs)));
   assert.equal(cheapestIndex(trips), 1); // the 43.2 km route
 }
 assert.deepEqual(routeCosts([10], { vehicle: car, roundTrip: false, fuelPrice: '0' }, DEFAULT_PREFS), [null]);
 assert.equal(cheapestIndex([null, null]), -1);
+
+// ₪ per km input: digits and one point, up to 99.99
+for (const [typed, kept] of [['1', '1'], ['1,25', '1.25'], ['.5', '.5'], ['1.2.3', '1.2'], ['1234', '12'], ['abc', ''], ['', '']]) assert.equal(cleanPerKm(typed), kept);
+// the extra is added outside the formula: fuel cost and consumption stay clean
+assert.deepEqual(computeTrip(car, 100, 8, { ...DEFAULT_PREFS, perKm: 1 }), computeTrip(car, 100, 8, DEFAULT_PREFS));
 
 console.log('tripCost checks passed');

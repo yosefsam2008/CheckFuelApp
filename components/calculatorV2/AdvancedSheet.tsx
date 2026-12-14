@@ -4,19 +4,21 @@ import Pencil from 'lucide-react-native/dist/esm/icons/pencil';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import React, { RefObject, useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, interpolateColor, useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PulseDot, type PriceStatus } from '../calculator/FuelPriceDisplay';
 import { PressableScale } from '../calculator/PressableScale';
 import { Segmented } from './Segmented';
-import { LTR, NO_TOUCH } from '../../constants/rtl';
+import { Toggle } from './Toggle';
+import { LTR } from '../../constants/rtl';
 import { colors } from '../../constants/colors';
 import { Rubik } from '../../constants/themeV2';
-import { AC_FACTOR, DriveMode, MODE_FACTOR, Octane, TripPrefs } from '../../lib/tripCost';
+import { AC_FACTOR, cleanPerKm, DriveMode, MODE_FACTOR, Octane, TripPrefs } from '../../lib/tripCost';
 
 export interface Draft {
   octane: Octane;
   price: string;
+  perKm: string; // ₪ per km as typed; '' = none
   prefs: TripPrefs;
 }
 
@@ -133,7 +135,30 @@ function Body({ initial, showOctane, unit, autoPrice, priceStatus, onClose, draf
             <Text style={styles.label}>מזגן דולק</Text>
             <Text style={styles.muted}>מוסיף כ-{Math.round((AC_FACTOR - 1) * 100)}% לצריכה</Text>
           </View>
-          <AcSwitch value={d.prefs.ac} onChange={(ac) => setPrefs({ ac })} />
+          <Toggle value={d.prefs.ac} onChange={(ac) => setPrefs({ ac })} label="מזגן דולק" />
+        </View>
+      </Row>
+
+      <View style={styles.divider} />
+
+      <Row i={4}>
+        <View style={styles.head}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.label}>תוספת לק״מ</Text>
+            <Text style={styles.muted}>ביטוח או בלאי. נשמר לפעם הבאה</Text>
+          </View>
+          <View {...LTR.props} style={[styles.perKmBox, LTR.style]}>
+            <SheetInput
+              value={d.perKm}
+              onChangeText={(t) => set({ perKm: cleanPerKm(t) })}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={styles.perKmInput}
+              accessibilityLabel="תוספת בשקלים לכל קילומטר"
+            />
+            <Text style={styles.shekel}>₪</Text>
+          </View>
         </View>
       </Row>
     </BottomSheetScrollView>
@@ -160,22 +185,6 @@ const SegmentedMode = ({ value, onChange }: { value: DriveMode; onChange: (m: Dr
     options={(['eco', 'normal', 'sport'] as const).map((m) => ({ value: m, label: MODES[m].name, sub: pct(MODE_FACTOR[m]), subColor: MODES[m].color }))}
   />
 );
-
-// Custom switch: the native Android Switch draws its thumb outside the track under forced RTL.
-// Track and knob sit in an LTR layer so I18nManager can't flip the offset; off = knob on the right (RTL start).
-const TRACK_W = 52, KNOB = 26, PAD = 3;
-function AcSwitch({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  const p = useDerivedValue(() => withTiming(value ? 1 : 0, { duration: 180 }), [value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [colors.disabled, colors.accentTextLarge]) }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: -(TRACK_W - KNOB - 2 * PAD) * p.value }] }));
-  return (
-    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel="מזגן דולק" hitSlop={8}>
-      <Animated.View {...LTR.props} style={[styles.track, LTR.style, track]}>
-        <Animated.View style={[styles.knob, NO_TOUCH, knob]} />
-      </Animated.View>
-    </Pressable>
-  );
-}
 
 export function AdvancedSheet({ sheetRef, onSave, ...rest }: Props) {
   const insets = useSafeAreaInsets();
@@ -223,8 +232,6 @@ const styles = StyleSheet.create({
   handle: { backgroundColor: colors.disabled, width: 40, height: 5 },
   body: { paddingHorizontal: 20, paddingTop: 4, gap: 18 },
   footer: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: colors.surfaceRaised },
-  track: { width: TRACK_W, height: 32, borderRadius: 16 },
-  knob: { position: 'absolute', top: PAD, left: TRACK_W - KNOB - PAD, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: colors.surfaceRaised },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   h2: { fontFamily: Rubik.extra, fontSize: 21, color: colors.text },
   muted: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMuted },
@@ -234,6 +241,8 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   shekel: { fontFamily: Rubik.bold, fontSize: 22, color: colors.accentText },
   priceInput: { flex: 1, minWidth: 0, textAlign: 'right', padding: 0, fontFamily: Rubik.extra, fontSize: 42, color: colors.text, fontVariant: ['tabular-nums'] },
+  perKmBox: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 52, backgroundColor: colors.surfaceSunken, borderRadius: 16, paddingHorizontal: 14 },
+  perKmInput: { width: 62, height: 52, textAlign: 'right', padding: 0, fontFamily: Rubik.extra, fontSize: 24, color: colors.text, fontVariant: ['tabular-nums'] },
   priceSide: { alignItems: 'flex-start', gap: 8 },
   icon: { width: 13, alignItems: 'center' }, // pencil's width, so the dot centres on the pencil's axis
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -243,6 +252,6 @@ const styles = StyleSheet.create({
   reset: { height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, justifyContent: 'center' },
   resetText: { fontFamily: Rubik.semi, fontSize: 12, color: colors.text },
   divider: { height: 1, backgroundColor: colors.lineSubtle },
-  save: { height: 56, borderRadius: 18, backgroundColor: colors.surfaceInverse, alignItems: 'center', justifyContent: 'center' },
-  saveText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.textInverse },
+  save: { height: 56, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  saveText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.onPrimary },
 });

@@ -19,6 +19,8 @@ export interface TripRecord {
   to?: string;
   /** road 6 part of totalCost (both ways on a round trip); missing = none or an older trip */
   toll?: number;
+  /** ₪-per-km part of totalCost; missing = none or an older trip */
+  extra?: number;
   /** the trip bill shared with the passengers (lib/bill.ts); paid = last known count of "שילמתי" */
   bill?: TripBill;
 }

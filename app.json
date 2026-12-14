@@ -2,11 +2,11 @@
   "expo": {
     "name": "CheckFuel",
     "slug": "checkfuel",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "checkfuel",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "description": "מחשבון דלק וחלוקת עלות הנסיעה בין נוסעים",
     "assetBundlePatterns": [
       "**/*"
@@ -23,7 +23,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.checkfuel.app",
       "requireFullScreen": true,
-      "buildNumber": "2.5.4",
+      "buildNumber": "2.5.5",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "CheckFuel שומרת את תמונת סיכום הנסיעה לגלריה כדי שתוכלו לשתף אותה.",
@@ -40,7 +40,7 @@
     },
     "android": {
       "package": "com.checkfuel.app",
-      "versionCode": 23,
+      "versionCode": 24,
       "permissions": [
         "INTERNET",
         "android.permission.POST_NOTIFICATIONS"

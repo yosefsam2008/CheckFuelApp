@@ -25,8 +25,9 @@ import { colors } from '../../constants/colors';
 import { Rubik } from '../../constants/themeV2';
 import { useOpenInfoMenu } from '../../hooks/use-info-menu';
 import { useFuelCalculator } from '../../hooks/useFuelCalculator';
+import { onResultClosed } from '../../lib/growth';
 import { DEFAULT_PRICES } from '../../lib/prices';
-import { Octane, PRICE_HINT, priceFor } from '../../lib/tripCost';
+import { Octane, PRICE_HINT, priceFor, TYPICAL_CARS } from '../../lib/tripCost';
 import { AdvancedSheet, Draft, MODES } from './AdvancedSheet';
 import { ResultV2 } from './ResultV2';
 import { RouteShapeBox } from './RouteShapeBox';
@@ -77,20 +78,18 @@ export default function CalculatorV2() {
   const saveAdvanced = (d: Draft) => {
     advancedSheet.current?.dismiss();
     setTimeout(() => {
-      calc.setPrefs(d.prefs);
-      calc.setOctane(d.octane);
+      calc.setPrefs({ ...d.prefs, perKm: parseFloat(d.perKm) || 0 }, d.octane);
       // after the hook's octane effect has re-filled the auto price, so a typed price wins
       setTimeout(() => calc.setFuelPrice(d.price));
     }, COMMIT_DELAY);
   };
 
-  const ctaLabel = !vehicles.length ? 'הוסף רכב כדי לחשב' : missing?.hint;
-  const addVehicle = () => router.push('/addVehicle');
-  // a tap on the disabled CTA opens whatever is missing
+  // a tap on the CTA opens whatever is missing: the destination search, or the price
+  const opens = missing?.target === 'route' && !manual && routeStatus !== 'loading';
   const onCta = () => {
     if (!missing) return calc.calculate();
     if (missing.hint === PRICE_HINT) return advancedSheet.current?.present();
-    if (missing.target === 'vehicle') return vehicles.length ? vehicleSheet.current?.present() : addVehicle();
+    if (missing.target === 'vehicle') return vehicles.length ? vehicleSheet.current?.present() : undefined;
     if (!manual && routeStatus !== 'loading') destinationSheet.current?.present();
   };
 
@@ -118,37 +117,35 @@ export default function CalculatorV2() {
           </Text>
 
           {/* vehicle */}
-          {vehicle ? (
+          {!vehicles.length ? (
+            vehicle && (
+              <View style={[styles.card, styles.typicalCard]}>
+                <Text style={styles.rowLabel}>איזה רכב יש לך?</Text>
+                <Segmented
+                  value={vehicle.id}
+                  onChange={(id) => calc.selectVehicle(TYPICAL_CARS.find((v) => v.id === id)!)}
+                  accessibilityLabel="גודל הרכב"
+                  options={TYPICAL_CARS.map((v) => ({ value: v.id, label: v.name.replace('רכב ', '') }))}
+                />
+                <Pressable style={styles.exact} onPress={() => router.push('/addVehicle')} accessibilityRole="button">
+                  <Plus size={16} color={colors.accentText} strokeWidth={2.4} />
+                  <Text style={styles.exactText}>לחישוב מדויק, הוסיפו את מספר הרכב</Text>
+                </Pressable>
+              </View>
+            )
+          ) : (
             <View style={styles.card}>
               <View style={styles.vehicleIcon}>
                 <Car size={22} color={colors.accentText} strokeWidth={2} />
               </View>
               <View style={styles.vehicleText}>
-                {!!vehicle.brand && <Text style={styles.overline}>{vehicle.brand.toUpperCase()}</Text>}
+                {!!vehicle?.brand && <Text style={styles.overline}>{vehicle.brand.toUpperCase()}</Text>}
                 <Text style={styles.vehicleName} numberOfLines={1}>
-                  {vehicle.name}
+                  {vehicle?.name}
                 </Text>
               </View>
               <Pressable style={styles.pill} onPress={() => vehicleSheet.current?.present()} accessibilityRole="button" accessibilityLabel="החלף רכב">
                 <Text style={styles.pillText}>החלף</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={[styles.card, styles.cardEmpty]}>
-              <View style={[styles.vehicleIcon, { backgroundColor: colors.surfaceSunken }]}>
-                <Car size={22} color={colors.faint} strokeWidth={2} />
-              </View>
-              <View style={styles.vehicleText}>
-                <Text style={[styles.vehicleName, { fontSize: 16 }]}>{vehicles.length ? 'בחר רכב' : 'עוד אין רכב שמור'}</Text>
-                <Text style={styles.small}>כדי לחשב צריך את צריכת הדלק שלו</Text>
-              </View>
-              <Pressable
-                style={styles.addBtn}
-                onPress={() => (vehicles.length ? vehicleSheet.current?.present() : addVehicle())}
-                accessibilityRole="button"
-              >
-                <Plus size={16} color={colors.text} strokeWidth={2.4} />
-                <Text style={styles.pillText}>{vehicles.length ? 'בחר' : 'הוסף רכב'}</Text>
               </Pressable>
             </View>
           )}
@@ -202,7 +199,7 @@ export default function CalculatorV2() {
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
                       >
-                        <Text style={[styles.presetText, on && { color: colors.text }]}>{n} ק״מ</Text>
+                        <Text style={[styles.presetText, on && { color: colors.onAccent }]}>{n} ק״מ</Text>
                       </Pressable>
                     );
                   })}
@@ -303,6 +300,7 @@ export default function CalculatorV2() {
               <Text style={[styles.small, { fontSize: 13 }]}>
                 {fuelName ? `${fuelName} · ` : ''}
                 {MODES[prefs.mode].name} · {prefs.ac ? 'מזגן דולק' : 'בלי מזגן'}
+                {prefs.perKm > 0 ? ` · ⁦₪${prefs.perKm}⁩ לק״מ` : ''}
               </Text>
             </View>
             <ChevronLeft size={18} color={colors.textMuted} strokeWidth={2} />
@@ -315,9 +313,10 @@ export default function CalculatorV2() {
 
       <View style={styles.ctaWrap}>
         {missing ? (
-          <Pressable style={[styles.cta, styles.ctaOff]} onPress={onCta} accessibilityRole="button" accessibilityState={{ disabled: true }}>
-            {vehicles.length ? <MapPin size={18} color={colors.disabledText} strokeWidth={2} /> : <Car size={18} color={colors.disabledText} strokeWidth={2} />}
-            <Text style={[styles.ctaText, { color: colors.disabledText }]}>{ctaLabel}</Text>
+          // looks off only when a tap has nothing to open
+          <Pressable style={[styles.cta, !opens && styles.ctaOff]} onPress={onCta} accessibilityRole="button" accessibilityState={{ disabled: !opens }}>
+            <MapPin size={18} color={opens ? colors.primaryIcon : colors.disabledText} strokeWidth={2} />
+            <Text style={[styles.ctaText, !opens && { color: colors.disabledText }]}>{missing.hint}</Text>
           </Pressable>
         ) : (
           <Animated.View entering={FadeInDown.duration(320)}>
@@ -331,7 +330,7 @@ export default function CalculatorV2() {
               accessibilityRole="button"
             >
               <Text style={styles.ctaText}>חשב עלות · {Math.round(km)} ק״מ</Text>
-              <ArrowLeft size={18} color={colors.accent} strokeWidth={2.2} />
+              <ArrowLeft size={18} color={colors.primaryIcon} strokeWidth={2.2} />
             </PressableScale>
           </Animated.View>
         )}
@@ -341,7 +340,7 @@ export default function CalculatorV2() {
         <Animated.View
           entering={reduced ? FadeIn.duration(DUR.fade) : FadeInDown.duration(DUR.toastIn).easing(EASE.out).withInitialValues({ opacity: 0, transform: [{ translateY: -20 }] })}
           exiting={reduced ? FadeOut.duration(DUR.fade) : FadeOutUp.duration(DUR.toastOut)}
-          style={[styles.toast, { top: insets.top + 8 }, toast.type === 'error' && { backgroundColor: colors.warn }]}
+          style={[styles.toast, { top: insets.top + 8 }, toast.type === 'error' && { backgroundColor: '#B4530A' }]}
           accessibilityLiveRegion="polite"
         >
           <Text style={styles.toastText}>{toast.text}</Text>
@@ -353,7 +352,7 @@ export default function CalculatorV2() {
       <VehicleSheet sheetRef={vehicleSheet} vehicles={vehicles} selectedId={vehicle?.id} onSelect={calc.selectVehicle} onManage={() => router.navigate('/vehicles')} onAdd={() => router.push('/addVehicle')} />
       <AdvancedSheet
         sheetRef={advancedSheet}
-        initial={{ octane, price: fuelPrice, prefs }}
+        initial={{ octane, price: fuelPrice, perKm: prefs.perKm ? String(prefs.perKm) : '', prefs }}
         showOctane={petrol}
         unit={unit}
         autoPrice={autoPrice}
@@ -371,7 +370,19 @@ export default function CalculatorV2() {
         }
         onSave={calc.saveToHistory}
         onBillShared={calc.billShared}
-        onClose={() => setResultOpen(false)}
+        onClose={() => {
+          setResultOpen(false);
+          if (!calc.adDue) onResultClosed();
+        }}
+        onAddVehicle={
+          vehicles.length
+            ? undefined
+            : () => {
+                calc.adDone(); // drop a waiting ad: it would open over the add-vehicle screen
+                setResultOpen(false);
+                router.push('/addVehicle');
+              }
+        }
       />
 
       {/* loads while the result is open, shows after it closes (never between "חשב" and the result) */}
@@ -385,13 +396,15 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: 4, paddingBottom: 6 },
   logo: { flexDirection: 'row', alignItems: 'flex-end' },
-  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1 },
+  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1, tintColor: colors.text },
   heck: { fontFamily: Rubik.medium, fontSize: 24, letterSpacing: -0.5, lineHeight: 26, color: colors.text },
   fuel: { fontFamily: Rubik.bold, color: colors.accentTextLarge },
   infoBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   h1: { fontFamily: Rubik.extra, fontSize: 28, lineHeight: 32, color: colors.text, marginHorizontal: 4, marginTop: 4 },
   card: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line, borderRadius: 20, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.dashed },
+  typicalCard: { flexDirection: 'column', alignItems: 'stretch', padding: 14, gap: 10 },
+  exact: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  exactText: { fontFamily: Rubik.semi, fontSize: 14, color: colors.accentText },
   vehicleIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' },
   vehicleText: { flex: 1, minWidth: 0, gap: 1 },
   overline: { fontFamily: Rubik.semi, fontSize: 11, letterSpacing: 0.9, color: colors.textMuted },
@@ -399,7 +412,6 @@ const styles = StyleSheet.create({
   small: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMuted },
   pill: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceSunken, justifyContent: 'center' },
   pillText: { fontFamily: Rubik.semi, fontSize: 14, color: colors.text },
-  addBtn: { height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 6 },
   route: { backgroundColor: colors.surfaceInverse, borderRadius: 24, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16 },
   routeRow: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
   // the itinerary box; the connector runs through each row's marker column, so it is all plain layout (no start/end offsets)
@@ -431,15 +443,15 @@ const styles = StyleSheet.create({
   kmInput: { flex: 1, minWidth: 0, padding: 0, fontFamily: Rubik.extra, fontSize: 52, letterSpacing: -1.5, color: colors.textInverse, textAlign: 'right', fontVariant: ['tabular-nums'] },
   presets: { flexDirection: 'row', gap: 8 },
   preset: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.inkBorder, alignItems: 'center', justifyContent: 'center' },
-  presetOn: { backgroundColor: colors.surfaceRaised, borderColor: colors.surfaceRaised },
+  presetOn: { backgroundColor: colors.textInverse, borderColor: colors.textInverse },
   presetText: { fontFamily: Rubik.medium, fontSize: 13, color: colors.inkChip },
   optionsCard: { justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 14 },
   rowLabel: { fontFamily: Rubik.semi, fontSize: 15, color: colors.text },
   advIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surfaceSunken, alignItems: 'center', justifyContent: 'center' },
   ctaWrap: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, backgroundColor: colors.surfaceSunken },
-  cta: { height: 56, borderRadius: 18, backgroundColor: colors.surfaceInverse, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  cta: { height: 56, borderRadius: 18, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   ctaOff: { backgroundColor: colors.disabled },
-  ctaText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.textInverse },
+  ctaText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.onPrimary },
   toast: { position: 'absolute', left: 16, right: 16, backgroundColor: colors.surfaceInverse, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' },
   toastText: { fontFamily: Rubik.bold, fontSize: 14, color: colors.textInverse },
   banner: { alignItems: 'center', marginTop: 4 },

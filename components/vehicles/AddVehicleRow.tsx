@@ -21,7 +21,7 @@ export const AddVehicleRow = memo(function AddVehicleRow({ onPress }: { onPress:
       accessibilityLabel="הוספת רכב"
     >
       <Animated.View style={[styles.circle, circle]}>
-        <Plus size={16} color={colors.text} strokeWidth={2.8} />
+        <Plus size={16} color={colors.onAccent} strokeWidth={2.8} />
       </Animated.View>
       <Text style={styles.label}>הוספת רכב</Text>
     </Pressable>

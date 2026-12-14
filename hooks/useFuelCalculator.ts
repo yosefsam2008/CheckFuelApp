@@ -16,10 +16,11 @@ import { addRecent, Favorites, FavKey, isGpsPlace, loadFavorites, loadOrigin, lo
 import { DEFAULT_PRICES, defaultIO, getPrices, PriceInfo, PriceResult } from '../lib/prices';
 import { endpointKey, getRoute, LatLng, RouteResult, routeOptions as toOptions, routeProviderConfigured } from '../lib/route';
 import { road6Toll } from '../lib/tolls';
-import { cheapestIndex, computeTrip, DEFAULT_PREFS, FuelPrices, Octane, priceField, priceFor, routeCosts, TripPrefs, tripInputs, Vehicle } from '../lib/tripCost';
+import { cheapestIndex, computeTrip, DEFAULT_PREFS, FuelPrices, Octane, priceField, priceFor, routeCosts, TripPrefs, tripInputs, TYPICAL_CARS, Vehicle } from '../lib/tripCost';
 import type { TripBill, TripRecord } from '../types/trip';
 
 const ROUND_TRIP_KEY = 'roundTrip';
+const PREFS_KEY = 'tripPrefs'; // octane, mode, AC and ₪ per km: they belong to the driver, not to one trip
 
 type ToastMsg = { text: string; type: 'success' | 'error' };
 
@@ -38,6 +39,7 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
 
   // ---------- vehicles ----------
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehiclesLoaded, setVehiclesLoaded] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
   const loadVehicles = useCallback(async () => {
@@ -48,6 +50,8 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       console.error('Failed to load vehicles:', error);
       markSessionError();
       setToast({ text: LEGAL_UI_STRINGS.errors.apiError, type: 'error' });
+    } finally {
+      setVehiclesLoaded(true);
     }
   }, []);
   useFocusEffect(
@@ -56,14 +60,17 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     }, [loadVehicles]),
   );
 
-  // Preselect the last-used vehicle (or the first); also re-picks if the selected one was deleted
+  // Preselect the last-used vehicle (or the first); also re-picks if the selected one was deleted.
+  // With no saved vehicle the choice is a typical car by size, so the calculator works before anything is added.
   useEffect(() => {
-    if (vehicles.length === 0) return setVehicle(null);
-    if (vehicle && vehicles.some((v) => v.id === vehicle.id)) return;
+    if (!vehiclesLoaded) return;
+    const list = vehicles.length ? vehicles : TYPICAL_CARS;
+    if (vehicle && list.some((v) => v.id === vehicle.id)) return;
+    const first = vehicles[0] ?? TYPICAL_CARS[1];
     AsyncStorage.getItem('lastVehicleId')
-      .then((id) => setVehicle(vehicles.find((v) => v.id === id) ?? vehicles[0]))
-      .catch(() => setVehicle(vehicles[0]));
-  }, [vehicle, vehicles]);
+      .then((id) => setVehicle(list.find((v) => v.id === id) ?? first))
+      .catch(() => setVehicle(first));
+  }, [vehicle, vehicles, vehiclesLoaded]);
 
   const selectVehicle = (v: Vehicle) => {
     setVehicle(v);
@@ -160,6 +167,13 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     loadOrigin().then((p) => p && setOriginPlace(p));
     AsyncStorage.getItem(ROUND_TRIP_KEY)
       .then((v) => setRoundTrip(v === '1'))
+      .catch(() => {});
+    AsyncStorage.getItem(PREFS_KEY)
+      .then((v) => {
+        const { octane: o, ...p } = JSON.parse(v ?? '{}') as Partial<TripPrefs> & { octane?: Octane };
+        setPrefs({ ...DEFAULT_PREFS, ...p });
+        if (o) setOctane(o);
+      })
       .catch(() => {});
     // no prompt on launch: the OS dialog shows on the first route search, when the reason is obvious
     Location.getForegroundPermissionsAsync()
@@ -284,12 +298,17 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
 
   // ---------- trip factors ----------
   const [prefs, setPrefs] = useState<TripPrefs>(DEFAULT_PREFS);
+  const changePrefs = (p: TripPrefs, o: Octane) => {
+    setPrefs(p);
+    setOctane(o);
+    AsyncStorage.setItem(PREFS_KEY, JSON.stringify({ ...p, octane: o })).catch(() => {});
+  };
 
-  // every route option is priced by the same checks + formula as the trip itself, plus its road 6 toll
+  // every route option is priced by the same checks + formula as the trip itself, plus its road 6 toll and ₪ per km
   const routeOptions = route ? toOptions(route) : [];
   const routeTrips = routeCosts(routeOptions.map((o) => o.distanceKm), { vehicle, roundTrip, fuelPrice }, prefs);
   const routeTolls = useMemo(() => (route ? toOptions(route).map((o) => road6Toll(o.polyline) * (roundTrip ? 2 : 1)) : []), [route, roundTrip]);
-  const routeTotals = routeTrips.map((t, i) => (t ? t.totalCost + (routeTolls[i] ?? 0) : null));
+  const routeTotals = routeTrips.map((t, i) => (t ? t.totalCost + (routeTolls[i] ?? 0) + t.distance * prefs.perKm : null));
   const cheapestRouteIndex = cheapestIndex(routeTotals.map((c) => (c == null ? null : { totalCost: c })));
   const selectedRouteIndex = routePick ?? Math.max(cheapestRouteIndex, 0);
 
@@ -320,6 +339,7 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     return {
       result, ecoCost, mode: prefs.mode, unitPrice: price, vehicle, roundTrip,
       toll: routed ? (routeTolls[selectedRouteIndex] ?? 0) : 0,
+      extra: result.distance * prefs.perKm,
       destination: routed ? destination : '',
       from: routed ? (originPlace?.main ?? MY_LOCATION) : '',
       to: routed ? destPlace.main : '',
@@ -359,13 +379,14 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     vehicleName: d.vehicle.name,
     vehicleModel: d.vehicle.model,
     fuelType: d.vehicle.fueltype,
-    totalCost: d.result.totalCost + d.toll, // what the trip cost, as the result screen showed it
+    totalCost: d.result.totalCost + d.toll + d.extra, // what the trip cost, as the result screen showed it
     fuelConsumed: d.result.fuelConsumed,
     costPerKm: d.result.costPerKm,
     consumption: d.result.consumption,
     energyType: d.result.energyType,
     // undefined is dropped from the stored JSON: no toll, and no places in manual-distance mode
     toll: d.toll || undefined,
+    extra: d.extra || undefined,
     from: d.from || undefined,
     to: d.to || undefined,
   });
@@ -430,14 +451,14 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     // vehicles
     vehicles, vehicle, selectVehicle,
     // price
-    livePrices, pricesLoading, priceStatus, priceDate, octane, setOctane, fuelPrice, setFuelPrice,
+    livePrices, pricesLoading, priceStatus, priceDate, octane, fuelPrice, setFuelPrice,
     // route
     here, originStatus, originPlace, destPlace, route, routeStatus, routeError, inputMode, setInputMode,
     manual, manualText, setManualText, manualError, roundTrip, changeRoundTrip, recents, favorites,
     pickDestination, pickOrigin, swap, retryRoute, saveFavorite, km,
     routeOptions, routeTotals, routeTolls, cheapestRouteIndex, selectedRouteIndex, selectRoute: setRoutePick,
     // trip factors
-    prefs, setPrefs,
+    prefs, setPrefs: changePrefs,
     // calculate
     missing, disabledReason, calculate, resultData, refreshResult, saveToHistory, billShared, adDue, adDone,
   };

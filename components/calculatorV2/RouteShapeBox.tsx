@@ -44,7 +44,7 @@ export function RouteShapeBox({ polyline, km }: { polyline?: string; km?: number
           <Path d={GHOST} fill="none" stroke={colors.inkBorder} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
         )}
         <Circle cx={start.x} cy={start.y} r={7} fill={colors.surfaceInverse} stroke={colors.accent} strokeWidth={3.5} />
-        <AnimatedRect x={end.x - 7} y={end.y - 7} width={14} height={14} rx={4} fill={colors.surfaceRaised} animatedProps={endProps} />
+        <AnimatedRect x={end.x - 7} y={end.y - 7} width={14} height={14} rx={4} fill={colors.textInverse} animatedProps={endProps} />
       </Svg>
       <Text style={styles.km}>{km ? `${Math.round(km)} ק״מ` : ' '}</Text>
     </View>

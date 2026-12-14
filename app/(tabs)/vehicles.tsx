@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   // same header as the calculator (CalculatorV2) and history
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: 4, paddingBottom: 6 },
   logo: { flexDirection: 'row', alignItems: 'flex-end' },
-  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1 },
+  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1, tintColor: colors.text },
   heck: { fontFamily: Rubik.medium, fontSize: 24, letterSpacing: -0.5, lineHeight: 26, color: colors.text },
   fuel: { fontFamily: Rubik.bold, color: colors.accentTextLarge },
   infoBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },

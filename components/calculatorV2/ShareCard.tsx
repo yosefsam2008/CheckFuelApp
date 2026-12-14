@@ -18,14 +18,15 @@ interface Props {
   roundTrip: boolean;
   total: number;
   toll: number;
+  extra: number;
   pax: number;
   perPerson: number;
 }
 
 const money = (n: number) => formatAmount(n, Number.isInteger(n) ? 0 : 1);
 
-export const ShareCard = forwardRef<View, Props>(function ShareCard({ from, to, km, roundTrip, total, toll, pax, perPerson }, ref) {
-  const meta = [`${Math.round(km)} ק״מ`, roundTrip && 'הלוך-חזור', toll > 0 && 'כולל כביש 6'].filter(Boolean).join(' · ');
+export const ShareCard = forwardRef<View, Props>(function ShareCard({ from, to, km, roundTrip, total, toll, extra, pax, perPerson }, ref) {
+  const meta = [`${Math.round(km)} ק״מ`, roundTrip && 'הלוך-חזור', toll > 0 && 'כולל כביש 6', extra > 0 && 'כולל תוספת לק״מ'].filter(Boolean).join(' · ');
   return (
     <View ref={ref} collapsable={false} style={[styles.card, NO_TOUCH]} aria-hidden>
       <View {...LTR.props} style={[styles.brand, LTR.style]}>

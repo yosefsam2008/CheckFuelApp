@@ -2,7 +2,9 @@
 // The older screens (vehicles, add-vehicle, tab bar, sheets) still use constants/theme.ts until they are redesigned.
 // The logo's own colors (gradient mark, hose blue) live only in the image assets, never here.
 
-export const colors = {
+import { isDark } from './scheme';
+
+const light = {
   // surfaces
   surface: '#F3F5F1', // screen background (mist)
   surfaceRaised: '#FFFFFF', // cards, sheets, tab bar
@@ -16,7 +18,13 @@ export const colors = {
 
   // text on dark
   textInverse: '#FFFFFF',
+  onAccent: '#0B1410', // text and icons on accent or white fills, in both schemes
   textMutedInverse: '#9FB0A6', // ~8.2:1 on ink
+
+  // main action button
+  primary: '#0B1410',
+  onPrimary: '#FFFFFF',
+  primaryIcon: '#40D63C',
 
   // lines
   line: '#E2E7E1', // card borders
@@ -44,8 +52,36 @@ export const colors = {
   inkChip: '#DCE5E0', // chip text and icons on dark
   faint: '#8FA197', // empty-vehicle icon, inactive segment sub-label
   disabledText: '#4E5953', // label on the disabled CTA
-  dashed: '#C9D2CA', // dashed border of the empty vehicle card
   warn: '#B4530A', // sport mode, "your price" tag, manual-price dot, calculator error toast
   dangerOnInverse: '#FFB27A', // route error text inside the dark card (danger is ~2.6:1 on ink)
   toastError: '#FF3B30', // history error toast fill
-} as const;
+};
+
+const dark: Partial<typeof light> = {
+  surface: '#0B100D',
+  surfaceRaised: '#161E19',
+  surfaceSunken: '#0B100D',
+  surfaceInverse: '#1D2A23',
+  surfaceInverseRaised: '#2A3A31',
+  text: '#F2F6F2',
+  textMuted: '#9DABA2',
+  primary: '#40D63C',
+  onPrimary: '#0B1410',
+  primaryIcon: '#0B1410',
+  line: '#29362E',
+  lineSubtle: '#212C25',
+  lineInverse: '#31423A',
+  accentTextLarge: '#40D63C',
+  accentText: '#5FDB86',
+  accentTint: '#16331F',
+  disabled: '#26322B',
+  disabledText: '#93A198',
+  danger: '#FF8A80',
+  scrim: 'rgba(0,0,0,0.62)',
+  inkFaint: '#5A6E62',
+  inkBorder: '#3B4E43',
+  faint: '#76887D',
+  warn: '#D9622B',
+};
+
+export const colors = isDark ? { ...light, ...dark } : light;

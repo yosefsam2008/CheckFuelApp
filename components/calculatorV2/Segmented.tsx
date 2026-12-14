@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { haptic, spring } from '../../constants/motion';
 import { LTR, NO_TOUCH } from '../../constants/rtl';
 import { colors } from '../../constants/colors';
+import { isDark } from '../../constants/scheme';
 import { Rubik } from '../../constants/themeV2';
 
 export interface Option<T extends string> {
@@ -18,9 +19,9 @@ export interface Option<T extends string> {
 
 type Variant = 'dark' | 'light' | 'ink';
 const THEME: Record<Variant, { track: string; thumb: string; on: string; off: string }> = {
-  dark: { track: colors.surfaceInverseRaised, thumb: colors.surfaceRaised, on: colors.text, off: colors.textMutedInverse }, // on the dark route card
-  light: { track: colors.surfaceSunken, thumb: colors.surfaceRaised, on: colors.text, off: colors.textMuted },
-  ink: { track: colors.surfaceSunken, thumb: colors.surfaceInverse, on: colors.textInverse, off: colors.textMuted }, // compact trip-type toggle
+  dark: { track: colors.surfaceInverseRaised, thumb: colors.textInverse, on: colors.onAccent, off: colors.textMutedInverse }, // on the dark route card
+  light: { track: colors.surfaceSunken, thumb: isDark ? colors.surfaceInverseRaised : colors.surfaceRaised, on: colors.text, off: colors.textMuted },
+  ink: { track: colors.surfaceSunken, thumb: isDark ? colors.surfaceInverseRaised : colors.surfaceInverse, on: colors.textInverse, off: colors.textMuted }, // compact trip-type toggle
 };
 
 interface Props<T extends string> {

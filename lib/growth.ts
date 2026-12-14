@@ -9,23 +9,17 @@ import { splitMessage } from './format';
 // one download page for both stores (it sends each phone to its own store), so every shared message carries it
 export const STORE_URL = 'https://checkfuel-seven.vercel.app';
 const APP_STORE_ID = '6777985598'; // eas.json submit.ios.ascAppId
-const K = { firstOpen: 'cf.firstOpen', pending: 'cf.reviewPending', askedAt: 'cf.reviewAskedAt', saves: 'cf.tripsSaved' };
+const K = { pending: 'cf.reviewPending', askedAt: 'cf.reviewAskedAt', saves: 'cf.tripsSaved', closed: 'cf.resultsClosed' };
 const DAY = 86_400_000;
-const MIN_AGE = 2 * DAY; // never in the first days of use
 const GAP = 90 * DAY; // the stores cap it too; this keeps us from burning the quota
 const AD_QUIET = 120_000; // not right after a fullscreen ad
-export const MIN_SAVES = 3;
+const MIN_TIMES = 2; // the second result seen or trip saved; the first save already asks for notifications
 
 let sessionError = false;
 /** Call in a catch where a request or calculation failed: no review prompt for the rest of this session. */
 export const markSessionError = () => {
   sessionError = true;
 };
-
-export const markFirstOpen = () =>
-  AsyncStorage.getItem(K.firstOpen)
-    .then((v) => (v ? undefined : AsyncStorage.setItem(K.firstOpen, String(Date.now()))))
-    .catch(() => {});
 
 export type SplitShare = Parameters<typeof splitMessage>[0] & { people: number };
 
@@ -56,15 +50,15 @@ export async function shareSplit(s: SplitShare, image?: string, billUrl?: string
 
 const num = (v: string | null) => (v ? Number(v) || null : null);
 
-export const reviewDue = (now: number, o: { firstOpen: number | null; askedAt: number | null; adAt: number; error: boolean }) =>
-  !o.error && o.firstOpen != null && now - o.firstOpen >= MIN_AGE && (o.askedAt == null || now - o.askedAt >= GAP) && now - o.adAt >= AD_QUIET;
+export const reviewDue = (now: number, o: { askedAt: number | null; adAt: number; error: boolean }) =>
+  !o.error && (o.askedAt == null || now - o.askedAt >= GAP) && now - o.adAt >= AD_QUIET;
 
 async function maybeAskReview() {
   try {
-    const [[, first], [, asked]] = await AsyncStorage.multiGet([K.firstOpen, K.askedAt]);
+    const asked = await AsyncStorage.getItem(K.askedAt);
     const now = Date.now();
     const { lastShownAt } = await loadAdState();
-    if (!reviewDue(now, { firstOpen: num(first), askedAt: num(asked), adAt: lastShownAt, error: sessionError })) return;
+    if (!reviewDue(now, { askedAt: num(asked), adAt: lastShownAt, error: sessionError })) return;
     // isAvailableAsync, not hasAction: requestReview's fallback would open the store page unasked
     if (!(await StoreReview.isAvailableAsync())) return;
     await AsyncStorage.setItem(K.askedAt, String(now));
@@ -72,12 +66,15 @@ async function maybeAskReview() {
   } catch {}
 }
 
-/** After a trip is saved (not a duplicate). Asks from the 3rd save on, once the result sheet has closed. */
-export async function onTripSaved() {
-  const n = (num(await AsyncStorage.getItem(K.saves).catch(() => null)) ?? 0) + 1;
-  AsyncStorage.setItem(K.saves, String(n)).catch(() => {});
-  if (n >= MIN_SAVES) setTimeout(maybeAskReview, 1500);
+async function countThenAsk(key: string) {
+  const n = (num(await AsyncStorage.getItem(key).catch(() => null)) ?? 0) + 1;
+  AsyncStorage.setItem(key, String(n)).catch(() => {});
+  if (n >= MIN_TIMES) setTimeout(maybeAskReview, 1500); // once the result screen has closed
 }
+/** After a trip is saved (not a duplicate). */
+export const onTripSaved = () => countThenAsk(K.saves);
+/** The user closed a result without saving it. Not when an ad is about to show. */
+export const onResultClosed = () => countThenAsk(K.closed);
 
 /** Root layout: when the user comes back from sharing a split, ask then. */
 export function useReviewAfterShare() {

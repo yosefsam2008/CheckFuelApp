@@ -110,7 +110,7 @@ function Body({ v, onSave, onDelete, onClose, bottomPad }: { v: Vehicle; onSave:
               <Text style={styles.ghostText}>מחק רכב</Text>
             </Press>
             <Press style={[styles.btn, styles.primary]} onPress={startEdit} accessibilityRole="button">
-              <Pencil size={18} color={colors.textInverse} strokeWidth={2} />
+              <Pencil size={18} color={colors.onPrimary} strokeWidth={2} />
               <Text style={styles.primaryText}>עריכה</Text>
             </Press>
           </>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   btn: { flex: 1, height: 56, borderRadius: 18, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   ghost: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line },
   ghostText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.textMuted },
-  primary: { backgroundColor: colors.surfaceInverse },
-  primaryText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.textInverse },
+  primary: { backgroundColor: colors.primary },
+  primaryText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.onPrimary },
   danger: { backgroundColor: colors.danger },
 });

@@ -44,7 +44,7 @@ function Row({ v, selected, onPress }: { v: Vehicle; selected: boolean; onPress:
         <LtrText style={styles.consNum}>{shown ? shown.toFixed(1) : '—'}</LtrText>
         <Text style={styles.consUnit}>{consumptionUnit(v.fueltype)}</Text>
       </View>
-      <View style={[styles.radio, selected && styles.radioOn]}>{selected && <Check size={14} color={colors.text} strokeWidth={3} />}</View>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected && <Check size={14} color={colors.onAccent} strokeWidth={3} />}</View>
     </Pressable>
   );
 }

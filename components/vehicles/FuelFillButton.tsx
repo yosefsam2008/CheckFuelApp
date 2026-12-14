@@ -54,7 +54,7 @@ export function FuelFillButton({ label, onPress, disabled, first = false }: Prop
 
   const liquid = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - f.value) * H }] }));
   const wave = useAnimatedStyle(() => ({ opacity: f.value > 0.001 && f.value < 0.999 ? 1 : 0, transform: [{ translateX: -f.value * PERIOD * 2 }] }));
-  const text = useAnimatedStyle(() => ({ color: interpolateColor(lit.value, [0, 1], [colors.disabledText, colors.text]) }));
+  const text = useAnimatedStyle(() => ({ color: interpolateColor(lit.value, [0, 1], [colors.disabledText, colors.onAccent]) }));
   // one ring spreading 16px around the pill while it fades
   const ring = useAnimatedStyle(() => ({
     opacity: pulse.value > 0 && pulse.value < 1 ? 0.35 * (1 - pulse.value) : 0,

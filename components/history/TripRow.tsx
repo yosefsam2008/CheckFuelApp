@@ -108,7 +108,7 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
   const ev = trip.energyType === 'electricity';
   const used = trip.fuelConsumed;
   const consumption = trip.distance > 0 && used > 0 ? (ev ? (used / trip.distance) * 100 : trip.distance / used) : 0;
-  const unitPrice = used > 0 ? (trip.totalCost - (trip.toll ?? 0)) / used : 0; // display only: totalCost = fuelConsumed * price + toll
+  const unitPrice = used > 0 ? (trip.totalCost - (trip.toll ?? 0) - (trip.extra ?? 0)) / used : 0; // display only: totalCost = fuelConsumed * price + toll + extra
   const when = dayLabel(tripTime(trip), Date.now());
   const cost = formatMoney(trip.totalCost);
   const route = trip.from && trip.to ? `${trip.from} ← ${trip.to}` : '';

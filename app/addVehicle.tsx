@@ -237,7 +237,7 @@ export default function AddVehicleScreen() {
                   accessibilityLabel="חפש רכב"
                   accessibilityState={{ disabled: !canSearch, busy: searching }}
                 >
-                  {searching ? <ActivityIndicator size="small" color={colors.text} /> : <Search size={18} color={canSearch ? colors.text : colors.textMutedInverse} strokeWidth={2.4} />}
+                  {searching ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Search size={18} color={canSearch ? colors.onAccent : colors.textMutedInverse} strokeWidth={2.4} />}
                   <Text style={[styles.searchText, !canSearch && !searching && styles.searchTextOff]}>{searching ? 'מחפש…' : 'חפש רכב'}</Text>
                 </PressableScale>
                 </Animated.View>
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 18, paddingHorizontal: 4, paddingBottom: 6 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   logo: { flexDirection: 'row', alignItems: 'flex-end' },
-  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1 },
+  mark: { width: 26, height: 26, marginRight: -1, marginBottom: 1, tintColor: colors.text },
   heck: { fontFamily: Rubik.medium, fontSize: 24, letterSpacing: -0.5, lineHeight: 26, color: colors.text },
   fuelWord: { fontFamily: Rubik.bold, color: colors.accentTextLarge },
   intro: { marginHorizontal: 4, gap: 4 },
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   stageHint: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMutedInverse },
   searchBtn: { height: 56, marginTop: 14, borderRadius: 18, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   searchOff: { backgroundColor: colors.surfaceInverseRaised },
-  searchText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.text },
+  searchText: { fontFamily: Rubik.bold, fontSize: 16, color: colors.onAccent },
   searchTextOff: { color: colors.textMutedInverse },
   source: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12 },
   sourceText: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMutedInverse },

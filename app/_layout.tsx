@@ -14,12 +14,14 @@ import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
+import { isDark } from '../constants/scheme';
 import { colors } from '../constants/theme';
 import { initAds } from '../lib/ads/initAds';
-import { markFirstOpen, useReviewAfterShare } from '../lib/growth';
+import { useReviewAfterShare } from '../lib/growth';
 import { useReminders } from '../lib/reminders';
 import { runAutoMigration } from '../lib/utils/evDataMigration';
 import * as Updates from 'expo-updates';
@@ -32,7 +34,6 @@ export default function RootLayout() {
   useReminders(fontsLoaded); // the Stack must be mounted before a tapped reminder navigates
 
   useEffect(() => {
-    markFirstOpen();
     const initializeApp = async () => {
       try {
         // 1. טיפול ב-RTL
@@ -61,6 +62,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+    {isDark && <StatusBar style="light" />}
     <BottomSheetModalProvider>
     <Stack screenOptions={{
       headerShown: false,

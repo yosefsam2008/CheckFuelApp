@@ -36,7 +36,7 @@ function CalculatorScreen() {
 
   const {
     toast, vehicles, vehicle, selectVehicle,
-    priceStatus, priceDate, octane, setOctane, fuelPrice, setFuelPrice,
+    priceStatus, priceDate, octane, fuelPrice, setFuelPrice,
     here, originStatus, originPlace, destPlace, route, routeStatus, routeError, inputMode, setInputMode,
     manualText, setManualText, manualError, roundTrip, changeRoundTrip, recents, favorites,
     pickDestination, pickOrigin, swap, retryRoute, saveFavorite, km,
@@ -94,7 +94,7 @@ function CalculatorScreen() {
           top={<VehiclePriceCard vehicle={vehicle} onSwap={() => vehicleSheet.current?.present()} onGoToVehicles={() => router.navigate('/vehicles')} />}
         />
         <View style={styles.cards} onLayout={(e) => setCardsY(e.nativeEvent.layout.y)}>
-          <DriveModeCard prefs={prefs} onChange={setPrefs} summary={vehicle && fuelPrice ? `₪${fuelPrice}` : undefined} openKey={priceHl}>
+          <DriveModeCard prefs={prefs} onChange={(p) => setPrefs(p, octane)} summary={vehicle && fuelPrice ? `₪${fuelPrice}` : undefined} openKey={priceHl}>
             {vehicle && (
               <FuelPriceFields
                 vehicle={vehicle}
@@ -103,7 +103,7 @@ function CalculatorScreen() {
                 priceStatus={priceStatus}
                 priceDate={priceDate}
                 octane={octane}
-                onOctane={setOctane}
+                onOctane={(o) => setPrefs(prefs, o)}
               />
             )}
           </DriveModeCard>

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import { colors } from '../constants/colors';
 import { useAdsAllowed } from '../lib/ads/initAds';
 
 // Automatic selection between test and production IDs per platform
@@ -89,8 +90,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
     paddingVertical: 10,
-    backgroundColor: '#FAFAFA', // Subtle background contrast
-    borderColor: '#E5E7EB',     // Sleek subtle border
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 16,
     overflow: 'hidden',
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   },
   adLabel: {
     fontSize: 10,
-    color: '#9CA3AF',
+    color: colors.textMuted,
     fontWeight: '600',
     alignSelf: 'flex-start',
     marginHorizontal: 16,

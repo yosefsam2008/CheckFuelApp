@@ -10,10 +10,8 @@ const { reviewDue, buildShareMessage, STORE_URL } = require('./growth') as typeo
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
-const ok = { firstOpen: NOW - 3 * DAY, askedAt: null, adAt: 0, error: false };
+const ok = { askedAt: null, adAt: 0, error: false };
 assert.equal(reviewDue(NOW, ok), true);
-assert.equal(reviewDue(NOW, { ...ok, firstOpen: null }), false, 'first open not recorded yet');
-assert.equal(reviewDue(NOW, { ...ok, firstOpen: NOW - DAY }), false, 'too new');
 assert.equal(reviewDue(NOW, { ...ok, error: true }), false, 'error this session');
 assert.equal(reviewDue(NOW, { ...ok, askedAt: NOW - 30 * DAY }), false, 'asked recently');
 assert.equal(reviewDue(NOW, { ...ok, askedAt: NOW - 91 * DAY }), true);

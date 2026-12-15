@@ -12,7 +12,7 @@ import { toDisplay, type Fuel } from '../../lib/vehicles/consumption';
 import { LtrText } from '../history/LtrText';
 import { consumptionUnit, FUEL_LABEL, VehicleTile } from '../vehicles/fuel';
 import { PressableScale } from './PressableScale';
-import { vehicleTitle } from './VehiclePriceCard';
+import { vehicleTitle } from '../../lib/vehicles/display';
 
 interface Props {
   sheetRef: RefObject<BottomSheetModal | null>;

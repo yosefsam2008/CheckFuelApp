@@ -1,5 +1,5 @@
 // Contrast-checked text/fill colors live in tokens.ts (no react-native import, so scripts/contrast-check.ts runs in node).
-// The calculator design tokens (colors, radius, space, shadow, Heebo) are below and are the source of truth.
+// The calculator design tokens (colors, radius, space, shadow) are below and are the source of truth.
 import { isDark } from './scheme';
 
 export * from './tokens';
@@ -10,7 +10,7 @@ const light = {
   surface: '#FFFFFF',
   subtle: '#FAFAFC',
   text: '#000000',
-  textMuted: '#8E8E93',
+  textMuted: '#5B6660', // the same gray as colors.ts: 5.4:1 on bg
   divider: '#E5E5EA',
 
   brandGreen: '#34C759',
@@ -22,7 +22,7 @@ const light = {
   guideText: '#0E7A3C',
   selectedFill: '#A8E6CF',
   selectedBorder: '#34C759',
-  selectedText: '#248A3D',
+  selectedText: '#0B6230', // 4.5:1 or more on selectedFill, guideFill and white
 
   infoBg: '#E8F4FF',
   infoText: '#007AFF',
@@ -76,13 +76,4 @@ export const shadow = {
   card: { boxShadow: '0px 6px 18px rgba(0,0,0,0.04)' },
   button: { boxShadow: '0px 2px 6px rgba(0,0,0,0.12)' },
   cta: { boxShadow: '0px 8px 16px rgba(52,199,89,0.40)' },
-};
-
-export const Heebo = {
-  regular: 'Heebo_400Regular',
-  medium: 'Heebo_500Medium',
-  semi: 'Heebo_600SemiBold',
-  bold: 'Heebo_700Bold',
-  extra: 'Heebo_800ExtraBold',
-  black: 'Heebo_900Black',
 };

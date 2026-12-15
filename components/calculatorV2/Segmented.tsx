@@ -17,11 +17,10 @@ export interface Option<T extends string> {
   icon?: (color: string) => React.ReactNode;
 }
 
-type Variant = 'dark' | 'light' | 'ink';
+type Variant = 'dark' | 'light';
 const THEME: Record<Variant, { track: string; thumb: string; on: string; off: string }> = {
   dark: { track: colors.surfaceInverseRaised, thumb: colors.textInverse, on: colors.onAccent, off: colors.textMutedInverse }, // on the dark route card
   light: { track: colors.surfaceSunken, thumb: isDark ? colors.surfaceInverseRaised : colors.surfaceRaised, on: colors.text, off: colors.textMuted },
-  ink: { track: colors.surfaceSunken, thumb: isDark ? colors.surfaceInverseRaised : colors.surfaceInverse, on: colors.textInverse, off: colors.textMuted }, // compact trip-type toggle
 };
 
 interface Props<T extends string> {

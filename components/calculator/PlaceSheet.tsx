@@ -11,9 +11,10 @@ import React, { RefObject, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { haptic } from '../../constants/motion';
 import { NO_OUTLINE } from '../../constants/rtl';
-import { colors, Heebo, radius } from '../../constants/theme';
+import { colors, radius } from '../../constants/theme';
+import { Rubik } from '../../constants/themeV2';
 import { markSessionError } from '../../lib/growth';
-import { Favorites, FavKey, MY_LOCATION, Place, placeLabel } from '../../lib/places';
+import { Favorites, FavKey, MY_LOCATION, Place, placeLabel, POPULAR } from '../../lib/places';
 import type { LatLng } from '../../lib/route';
 import { usePlaceSearch } from '../../lib/usePlaceSearch';
 import { Shimmer } from './Shimmer';
@@ -202,7 +203,7 @@ export function PlaceSheet({ sheetRef, title, placeholder, allowMyLocation, rece
               search.setQuery(t);
               setError(null);
             }}
-            placeholder={allowMyLocation && !settingFav ? `${placeholder} · ריק = ${MY_LOCATION}` : placeholder}
+            placeholder={placeholder}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             onSubmitEditing={submit}
@@ -268,6 +269,9 @@ export function PlaceSheet({ sheetRef, title, placeholder, allowMyLocation, rece
         )}
 
         <View>
+          {/* a new driver has no recents: offer a few common destinations instead of an empty sheet */}
+          {!allowMyLocation && !settingFav && !offline && !recents.length && !query.trim() &&
+            POPULAR.map((p) => <Row key={p.placeId} {...rowProps(p)} icon={<MapPin size={18} color={colors.textMuted} strokeWidth={2} />} />)}
           {localShown.map((p) => (
             <Row key={`l:${p.placeId ?? p.main}`} {...rowProps(p)} icon={<Clock size={18} color={colors.textMuted} strokeWidth={2} />} />
           ))}
@@ -294,26 +298,26 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   handle: { backgroundColor: colors.divider, width: 40, height: 4 },
   body: { padding: 20, paddingBottom: 32, gap: 12 },
-  title: { fontFamily: Heebo.extra, fontSize: 17, color: colors.text },
+  title: { fontFamily: Rubik.extra, fontSize: 17, color: colors.text },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: radius.tile, paddingHorizontal: 14, minHeight: 52 },
-  input: { flex: 1, minWidth: 0, ...NO_OUTLINE, fontFamily: Heebo.bold, fontSize: 17, color: colors.text, paddingVertical: 12, textAlign: 'right', writingDirection: 'rtl' },
-  error: { fontFamily: Heebo.medium, fontSize: 13, color: colors.error },
+  input: { flex: 1, minWidth: 0, ...NO_OUTLINE, fontFamily: Rubik.bold, fontSize: 17, color: colors.text, paddingVertical: 12, textAlign: 'right', writingDirection: 'rtl' },
+  error: { fontFamily: Rubik.medium, fontSize: 13, color: colors.error },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.guideFill },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.guideFill },
   chipUnset: { backgroundColor: colors.surface, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.divider },
-  chipText: { fontFamily: Heebo.bold, fontSize: 13, color: colors.selectedText },
+  chipText: { fontFamily: Rubik.bold, fontSize: 13, color: colors.selectedText },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingHorizontal: 4, borderRadius: radius.tile },
-  rowMain: { fontFamily: Heebo.bold, fontSize: 16, color: colors.text, writingDirection: 'rtl' },
-  hit: { color: colors.selectedText, fontFamily: Heebo.extra },
-  rowSub: { fontFamily: Heebo.regular, fontSize: 13, color: colors.textMuted, writingDirection: 'rtl', marginTop: 1 },
+  rowMain: { fontFamily: Rubik.bold, fontSize: 16, color: colors.text, writingDirection: 'rtl' },
+  hit: { color: colors.selectedText, fontFamily: Rubik.extra },
+  rowSub: { fontFamily: Rubik.regular, fontSize: 13, color: colors.textMuted, writingDirection: 'rtl', marginTop: 1 },
   skelIcon: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg },
   attribution: { fontSize: 12, color: colors.textMuted, alignSelf: 'flex-end' }, // system font: Google's attribution must not be restyled
-  empty: { fontFamily: Heebo.medium, fontSize: 14, color: colors.textMuted, textAlign: 'center', paddingVertical: 12 },
+  empty: { fontFamily: Rubik.medium, fontSize: 14, color: colors.textMuted, textAlign: 'center', paddingVertical: 12 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.warnBg, borderRadius: radius.tile, paddingVertical: 8, paddingHorizontal: 12 },
-  noticeText: { fontFamily: Heebo.medium, fontSize: 13, color: colors.warnText, flexShrink: 1 },
+  noticeText: { fontFamily: Rubik.medium, fontSize: 13, color: colors.warnText, flexShrink: 1 },
   menu: { backgroundColor: colors.bg, borderRadius: radius.tile, padding: 12, gap: 8 },
-  menuTitle: { fontFamily: Heebo.bold, fontSize: 14, color: colors.text, writingDirection: 'rtl' },
+  menuTitle: { fontFamily: Rubik.bold, fontSize: 14, color: colors.text, writingDirection: 'rtl' },
   menuRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  menuBtn: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface },
-  menuBtnText: { fontFamily: Heebo.bold, fontSize: 13, color: colors.selectedText },
+  menuBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface },
+  menuBtnText: { fontFamily: Rubik.bold, fontSize: 13, color: colors.selectedText },
 });

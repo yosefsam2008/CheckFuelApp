@@ -26,6 +26,8 @@ const empty = (async () => ({ ok: true, json: async () => ({ result: { records: 
   assert.deepEqual(await lookupPlate('1234567', { fetchImpl: empty }), { status: 'notfound' });
 
   const hang = (() => new Promise(() => {})) as unknown as typeof fetch;
+  const down = (async () => ({ ok: false, status: 503 })) as unknown as typeof fetch;
+  assert.deepEqual(await lookupPlate('1234567', { fetchImpl: down }), { status: 'offline' });
   assert.deepEqual(await lookupPlate('1234567', { fetchImpl: hang, timeoutMs: 50 }), { status: 'offline' });
 
   assert.equal(parseDecimal('6,5'), 6.5);

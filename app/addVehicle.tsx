@@ -41,6 +41,7 @@ import { markSessionError } from '../lib/growth';
 import { syncReminders } from '../lib/reminders';
 import { isValidConsumption, parseDecimal, toDisplay, toStored } from '../lib/vehicles/consumption';
 import { lookupPlate, plateDigits } from '../lib/vehicles/plateLookup';
+import { foundTitle } from '../lib/vehicles/display';
 import { derivePhase, formatPlate, titleCase } from '../lib/vehicles/reveal';
 
 const ADDED_FLAG = 'vehicleJustAdded'; // read by the vehicles screen on focus
@@ -254,7 +255,7 @@ export default function AddVehicleScreen() {
                 <VehicleCardSkeleton />
               ) : phase === 'found' && found ? (
                 <View>
-                  <VehicleFoundCard vehicle={found} title={titleCase(`${found.name} ${found.model}`.trim())} first={firstReveal} />
+                  <VehicleFoundCard vehicle={found} title={foundTitle(found.name, found.model)} first={firstReveal} />
                   <Enter delay={300} play={firstReveal}>
                     <View style={styles.divider} />
                     <Text style={styles.editTitle}>אפשר לשנות לפני השמירה</Text>
@@ -277,7 +278,7 @@ export default function AddVehicleScreen() {
                   onLink={toManual}
                 />
               ) : phase === 'offline' ? (
-                <Message icon={<WifiOff size={22} color={colors.textMuted} strokeWidth={2} />} title="אין חיבור לאינטרנט" body="החיפוש צריך רשת. אפשר לנסות שוב, או להוסיף ידנית." link="נסה שוב" onLink={search} />
+                <Message icon={<WifiOff size={22} color={colors.textMuted} strokeWidth={2} />} title="לא הצלחנו לחפש במאגר" body="אולי אין אינטרנט, ואולי המאגר לא זמין כרגע. אפשר לנסות שוב, או להוסיף ידנית." link="נסה שוב" onLink={search} />
               ) : phase === 'duplicate' ? (
                 <Message icon={<Info size={22} color={colors.textMuted} strokeWidth={2} />} title="הרכב הזה כבר שמור אצלך" />
               ) : (
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
   cta: { marginTop: 20 },
 
   suggests: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  suggest: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  suggest: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   suggestText: { fontFamily: Rubik.semi, fontSize: 14, color: colors.text },
   fieldLabel: { fontFamily: Rubik.semi, fontSize: 14, color: colors.textMuted, marginBottom: 6 },
   fuels: { flexDirection: 'row', gap: 8 },

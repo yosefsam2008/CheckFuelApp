@@ -16,6 +16,13 @@ export type FavKey = 'home' | 'work';
 export type Favorites = Partial<Record<FavKey, Place>>;
 
 export const MY_LOCATION = 'המיקום שלי';
+/** Shown to a driver with no recents yet. lastUsed 0 makes them local: a tap calls no Places API. */
+export const POPULAR: Place[] = [
+  { placeId: 'ChIJC155JONxABUR2_Z3VfiVHf4', main: 'אילת', secondary: 'ישראל', lastUsed: 0 },
+  { placeId: 'ChIJS_zBNNbXAhURy-FuRT5ib9k', main: 'ירושלים', secondary: 'ישראל', lastUsed: 0 },
+  { placeId: 'ChIJRegNdUy6HRURmlKBKpgjXcM', main: 'חיפה', secondary: 'ישראל', lastUsed: 0 },
+  { placeId: 'ChIJW5TIhq3KAhUR6ReJzNkKI1Q', main: 'נתב״ג', secondary: 'נמל התעופה בן גוריון', lastUsed: 0 },
+];
 export const MAX_RECENTS = 10;
 export const COORDS_TTL_MS = 30 * 24 * 3600 * 1000;
 export const ORIGIN_TTL_MS = 6 * 3600 * 1000;

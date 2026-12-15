@@ -37,5 +37,5 @@ console.log('bills ok');
 // the weekend reminder names the last destination and its cost; without one it stays generic
 const named = planReminders(now, 60, [], [], { to: 'אילת', cost: 404.6 }).filter((r) => r.at.getDay() === 4 && r.at.getHours() === 13);
 assert.ok(named.length && named.every((r) => r.body.includes('לאילת') && r.body.includes('405 ש״ח')), 'personal weekend line');
-assert.ok(planReminders(now).filter((r) => r.at.getDay() === 4 && r.at.getHours() === 13).every((r) => r.body.startsWith('יוצאים לסופ״ש? בדוק')), 'generic without a trip');
+assert.ok(planReminders(now).filter((r) => r.at.getDay() === 4 && r.at.getHours() === 13).every((r) => r.body.startsWith('יוצאים לסופ״ש? בדקו')), 'generic without a trip');
 console.log('last trip ok');

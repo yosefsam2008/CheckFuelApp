@@ -1,6 +1,7 @@
 // Legal info: terms, privacy and data sources, in the calculator's design language.
 import { router } from 'expo-router';
 import Calculator from 'lucide-react-native/dist/esm/icons/calculator';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
 import Database from 'lucide-react-native/dist/esm/icons/database';
 import ExternalLink from 'lucide-react-native/dist/esm/icons/external-link';
@@ -13,10 +14,11 @@ import TriangleAlert from 'lucide-react-native/dist/esm/icons/triangle-alert';
 import Trash2 from 'lucide-react-native/dist/esm/icons/trash-2';
 import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { HeroHeader } from '../components/calculator/HeroHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '../components/calculator/PressableScale';
-import { SlidingSegment } from '../components/calculator/SlidingSegment';
-import { colors, Heebo, radius, shadow, space } from '../constants/theme';
+import { Segmented } from '../components/calculatorV2/Segmented';
+import { colors, radius, shadow, space } from '../constants/theme';
+import { Rubik } from '../constants/themeV2';
 import { Block, BriefIcon, CONTACT_EMAIL, LEGAL_DOCS, LEGAL_UPDATED, LegalTab, OPERATOR } from '../legal/LEGAL_CONTENT_HE';
 import { PRIVACY_POLICY_URL } from '../legal/LEGAL_UI_STRINGS_HE';
 
@@ -69,16 +71,25 @@ export default function LegalScreen({ onClose, initialTab = 'terms' }: { onClose
   const [tab, setTab] = useState<LegalTab>(initialTab);
   const [open, setOpen] = useState(0);
   const doc = LEGAL_DOCS[tab];
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         {/* opened from the info menu (onClose) or as a route */}
-        <HeroHeader onInfo={() => {}} onBack={onClose ?? router.back} title="מידע משפטי" subtitle={`עודכן לאחרונה ב־${LEGAL_UPDATED}`} />
+        <View style={styles.head}>
+          <Pressable style={styles.back} onPress={onClose ?? router.back} accessibilityRole="button" accessibilityLabel="חזרה">
+            <ChevronRight size={20} color={colors.text} strokeWidth={2} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} accessibilityRole="header">מידע משפטי</Text>
+            <Text style={styles.briefText}>{`עודכן לאחרונה ב־${LEGAL_UPDATED}`}</Text>
+          </View>
+        </View>
 
-        <View style={[styles.card, styles.first]}>
+        <View style={styles.card}>
           <View style={{ padding: 16 }}>
-            <SlidingSegment
+            <Segmented
               accessibilityLabel="מסמך"
               height={36}
               options={TABS}
@@ -143,20 +154,22 @@ export default function LegalScreen({ onClose, initialTab = 'terms' }: { onClose
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, marginHorizontal: space.gutter, marginTop: space.cardGap, overflow: 'hidden', ...shadow.card },
-  first: { marginTop: -44, zIndex: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: space.gutter },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: Rubik.extra, fontSize: 24, color: colors.text },
   divider: { borderTopWidth: 1, borderTopColor: colors.divider },
-  briefLabel: { fontFamily: Heebo.bold, fontSize: 13, color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 4 },
+  briefLabel: { fontFamily: Rubik.bold, fontSize: 13, color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 4 },
   brief: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, marginHorizontal: 20 },
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  briefTitle: { fontFamily: Heebo.extra, fontSize: 15, color: colors.text },
-  briefText: { fontFamily: Heebo.regular, fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 1 },
+  briefTitle: { fontFamily: Rubik.extra, fontSize: 15, color: colors.text },
+  briefText: { fontFamily: Rubik.regular, fontSize: 13, lineHeight: 19, color: colors.textMuted, marginTop: 1 },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingVertical: 12, paddingHorizontal: 20 },
-  rowTitle: { flex: 1, fontFamily: Heebo.extra, fontSize: 16, color: colors.text },
+  rowTitle: { flex: 1, fontFamily: Rubik.extra, fontSize: 16, color: colors.text },
   body: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
-  p: { fontFamily: Heebo.regular, fontSize: 15, lineHeight: 23, color: colors.text },
-  note: { fontFamily: Heebo.medium, fontSize: 14, lineHeight: 21, color: colors.infoText, backgroundColor: colors.infoBg, borderRadius: radius.tile, padding: 12, overflow: 'hidden' },
+  p: { fontFamily: Rubik.regular, fontSize: 15, lineHeight: 23, color: colors.text },
+  note: { fontFamily: Rubik.medium, fontSize: 14, lineHeight: 21, color: colors.infoText, backgroundColor: colors.infoBg, borderRadius: radius.tile, padding: 12, overflow: 'hidden' },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.textMuted, marginTop: 10 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 20 },
-  foot: { fontFamily: Heebo.regular, fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 20 },
+  foot: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 20 },
 });

@@ -1,7 +1,7 @@
 // Run: npx ts-node --compiler-options {\"module\":\"commonjs\"} lib/calc/check/history.ts
 import assert from 'node:assert';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { addRoute, attachBill, isDuplicateTrip, MAX_ROUTES, nextId, saveTrip, type SavedRoute } from '../history';
+import { addRoute, attachBill, isSameTrip, MAX_ROUTES, nextId, saveTrip, type SavedRoute } from '../history';
 import type { TripRecord } from '../../../types/trip';
 
 const T = 1_700_000_000_000;
@@ -10,12 +10,15 @@ const rec = (o: Partial<TripRecord> = {}): TripRecord => ({
   totalCost: 35.2, fuelConsumed: 5, costPerKm: 0.5, consumption: 20, energyType: 'fuel', ...o,
 });
 
-assert.equal(isDuplicateTrip(undefined, rec()), false);
-assert.equal(isDuplicateTrip(rec(), rec({ timestamp: T + 9 * 60_000, totalCost: 35.4 })), true, 'same trip, rounded cost equal, <10 min');
-assert.equal(isDuplicateTrip(rec(), rec({ timestamp: T + 10 * 60_000 })), false, '10 min = new trip');
-assert.equal(isDuplicateTrip(rec(), rec({ distance: 64 })), false);
-assert.equal(isDuplicateTrip(rec(), rec({ totalCost: 36.6 })), false, 'different rounded cost');
-assert.equal(isDuplicateTrip(rec(), rec({ vehicleModel: '6' })), false);
+const HOUR = 3_600_000;
+const routed = { from: 'בית', to: 'חיפה' };
+assert.equal(isSameTrip(undefined, rec()), false);
+assert.equal(isSameTrip(rec(), rec({ timestamp: T + HOUR, totalCost: 50, vehicleName: 'Kia' })), true, 'same km with another car');
+assert.equal(isSameTrip(rec(), rec({ timestamp: T + 2 * HOUR })), false, '2 hours = new trip');
+assert.equal(isSameTrip(rec(), rec({ distance: 64 })), false);
+assert.equal(isSameTrip(rec(routed), rec({ ...routed, distance: 126 })), true, 'same places, now a round trip');
+assert.equal(isSameTrip(rec(routed), rec({ from: 'חיפה', to: 'בית' })), false, 'the way back is another trip');
+assert.equal(isSameTrip(rec(routed), rec()), false, 'a typed distance is not the routed trip');
 
 let r: SavedRoute[] = [];
 r = addRoute(r, ' עבודה ', 18);
@@ -38,10 +41,10 @@ assert.equal(nextId([rec({ id: String(T + 5) }), rec({ id: 'old-x' })], T), Stri
   });
   const stored = () => JSON.parse(mem.get('tripHistory')!) as TripRecord[];
 
-  assert.deepEqual(await saveTrip(rec({ id: String(T) })), { status: 'saved', id: String(T) });
-  assert.deepEqual(await saveTrip(rec({ id: String(T) })), { status: 'duplicate', id: String(T) }, 'double tap -> one trip, and its id');
-  assert.equal(stored().length, 1);
-  assert.equal((await saveTrip(rec({ id: String(T), distance: 80 }))).status, 'saved', 'another trip in the same millisecond');
+  assert.equal(await saveTrip(rec()), String(T));
+  assert.equal(await saveTrip(rec({ totalCost: 40 })), String(T), 'the same trip again -> one record, updated');
+  assert.deepEqual(stored().map((t) => t.totalCost), [40]);
+  assert.equal(await saveTrip(rec({ distance: 80 })), String(T + 1), 'another trip in the same millisecond');
   const ids = stored().map((t) => t.id);
   assert.deepEqual(ids, [String(T), String(T + 1)], 'two saves in the same millisecond -> two distinct ids');
 
@@ -50,6 +53,9 @@ assert.equal(nextId([rec({ id: String(T + 5) }), rec({ id: 'old-x' })], T), Stri
   assert.deepEqual(stored()[0].bill, bill);
   assert.equal(stored()[1].bill, undefined, 'only that trip');
   assert.equal(await attachBill('gone', bill), false);
+  assert.equal(await saveTrip(rec({ distance: 126, totalCost: 70 }), String(T)), String(T), 'changed on the result screen -> its own record');
+  assert.deepEqual([stored().length, stored()[0].totalCost, stored()[0].bill], [2, 70, bill], 'updated in place, the bill kept');
+  assert.equal(await saveTrip(rec({ distance: 5 }), 'deleted'), String(T + 2), 'deleted meanwhile -> saved as new');
 
   console.log('history checks passed');
 })().catch((e) => {

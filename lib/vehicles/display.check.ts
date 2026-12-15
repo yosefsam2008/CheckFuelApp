@@ -1,6 +1,6 @@
 // Run: npx ts-node --compiler-options {\"module\":\"commonjs\"} lib/vehicles/display.check.ts
 import assert from 'node:assert';
-import { cleanModel, costPer100, formatPlate, shownConsumption, titleCase, vehicleLabels } from './display';
+import { cleanModel, costPer100, formatPlate, foundTitle, shownConsumption, titleCase, vehicleLabels } from './display';
 
 const P = { Gasoline: 8, Diesel: 10, Electric: 0.5 };
 
@@ -13,6 +13,10 @@ assert.equal(formatPlate(''), '');
 assert.equal(titleCase('MERCEDES-BENZ'), 'Mercedes-Benz');
 assert.equal(titleCase('toyota'), 'Toyota');
 assert.equal(titleCase('LAND ROVER'), 'Land Rover');
+assert.equal(foundTitle('MAZDA', 'MAZDA 3'), 'Mazda 3');
+assert.equal(foundTitle('KIA', 'PICANTO'), 'Kia Picanto');
+assert.equal(foundTitle('MG', 'MGS5'), 'Mg Mgs5'); // same letters, not the same word
+assert.equal(foundTitle('', 'COROLLA'), 'Corolla');
 assert.equal(costPer100({ avgConsumption: 16, fueltype: 'Gasoline', type: 'car' }, P), 50);
 assert.equal(costPer100({ avgConsumption: 20, fueltype: 'Diesel', type: 'car' }, P), 50);
 assert.equal(costPer100({ avgConsumption: 0.15, fueltype: 'Electric', type: 'car' }, P), 7.5);

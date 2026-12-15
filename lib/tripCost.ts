@@ -136,6 +136,22 @@ export function routeCosts(kms: number[], inputs: Pick<TripInputs, 'vehicle' | '
   });
 }
 
+/** One line on the chosen route against the cheapest and the fastest one, from the whole-shekel prices on the screen.
+ * '' when there is nothing to compare, or when one of the prices leaves a toll out. */
+export function routeVerdict(minutes: number[], totals: (number | null)[], unpriced: boolean[], selected: number, cheapest: number, roundTrip = false): string {
+  if (minutes.length < 2 || cheapest < 0) return '';
+  const fastest = minutes.indexOf(Math.min(...minutes));
+  const other = selected === cheapest ? fastest : cheapest;
+  const a = totals[selected], b = totals[other];
+  if (a == null || b == null || unpriced[selected] || unpriced[other]) return '';
+  if (selected === other) return 'המסלול הכי משתלם: גם הכי זול וגם הכי מהיר';
+  const money = Math.round(b) - Math.round(a), time = minutes[selected] - minutes[other];
+  const way = roundTrip ? ' בכל כיוון' : ''; // the prices are for both ways, the times for one
+  const longer = time > 0 ? `${time} דק׳ יותר${way}` : time < 0 ? `${-time} דק׳ פחות${way}` : 'אותו זמן נסיעה';
+  if (selected === cheapest) return money > 0 ? `המסלול הכי משתלם: ₪${money} פחות מהמהיר, ${longer}` : '';
+  return money < 0 ? `₪${-money} יותר מהמסלול הזול, ${longer}` : '';
+}
+
 /** index of the lowest totalCost, -1 when none could be priced */
 export const cheapestIndex = (trips: ({ totalCost: number } | null)[]) =>
   trips.reduce((best, t, i) => (t && (best < 0 || t.totalCost < trips[best]!.totalCost) ? i : best), -1);

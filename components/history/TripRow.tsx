@@ -24,7 +24,7 @@ import { formatAmount, formatMoney } from '../../lib/format';
 import type { Vehicle } from '../../lib/tripCost';
 import type { TripRecord } from '../../types/trip';
 import { PressableScale } from '../calculator/PressableScale';
-import { vehicleTitle } from '../calculator/VehiclePriceCard';
+import { vehicleTitle } from '../../lib/vehicles/display';
 import { LtrText } from './LtrText';
 
 /** the same bill page again, for whoever has not paid yet */
@@ -191,6 +191,7 @@ export const TripRow = React.memo(function TripRow({ trip, open, onToggle, onDel
                 </View>
               ))}
             </View>
+            {(trip.toll ?? 0) > 0 && <Text style={styles.payers}>{`כולל ${formatMoney(trip.toll!, { decimals: 0 })} כביש 6`}</Text>}
             {!!trip.bill?.names?.length && (
               <Text style={styles.payers} numberOfLines={2}>
                 {`שילמו: ${trip.bill.names.join(', ')}`}
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   actions: { minHeight: 52, justifyContent: 'center', paddingTop: 8 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   vehicle: { flex: 1, fontFamily: Rubik.regular, fontSize: 13, color: colors.textMuted, textAlign: 'right' },
-  remind: { height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remind: { height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   remindText: { fontFamily: Rubik.semi, fontSize: 13, color: colors.text },
   iconBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   confirm: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

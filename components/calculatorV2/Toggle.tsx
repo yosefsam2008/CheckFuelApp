@@ -7,9 +7,11 @@ import { colors } from '../../constants/colors';
 import { LTR, NO_TOUCH } from '../../constants/rtl';
 
 const TRACK_W = 52, KNOB = 26, PAD = 3;
-export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+// onInk: on the dark route card, where the light off-track would shout
+export function Toggle({ value, onChange, label, onInk }: { value: boolean; onChange: (v: boolean) => void; label: string; onInk?: boolean }) {
+  const off = onInk ? colors.inkFaint : colors.disabled;
   const p = useDerivedValue(() => withTiming(value ? 1 : 0, { duration: 180 }), [value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [colors.disabled, colors.accentTextLarge]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [off, colors.accentTextLarge]) }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: -(TRACK_W - KNOB - 2 * PAD) * p.value }] }));
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} hitSlop={8}>

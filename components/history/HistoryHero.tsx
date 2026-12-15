@@ -41,7 +41,7 @@ export const HistoryHero = React.memo(function HistoryHero({ summary, months, se
     <View style={styles.card}>
       {/* keyed by month: a switch fades the new line in instead of snapping */}
       <Animated.View key={selectedKey} entering={swap} style={styles.top}>
-        <Text style={styles.muted}>{`הוצאה על דלק · ${monthName(selectedKey)} ${monthYear(selectedKey)}${isCurrent ? ' · החודש' : ''}`}</Text>
+        <Text style={styles.muted}>{`עלות הנסיעות · ${monthName(selectedKey)} ${monthYear(selectedKey)}${isCurrent ? ' · החודש' : ''}`}</Text>
         {delta !== null && <Text style={styles.muted}>{`⁦${Math.abs(delta)}%⁩ ${delta >= 0 ? 'יותר' : 'פחות'} מ${monthName(selectedKey - 1)}`}</Text>}
       </Animated.View>
 

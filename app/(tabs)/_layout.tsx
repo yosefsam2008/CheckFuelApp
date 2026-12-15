@@ -3,16 +3,18 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Tabs } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
-import ExternalLink from 'lucide-react-native/dist/esm/icons/external-link';
+import ShieldCheck from 'lucide-react-native/dist/esm/icons/shield-check';
+import Mail from 'lucide-react-native/dist/esm/icons/mail';
 import Moon from 'lucide-react-native/dist/esm/icons/moon';
 import Scale from 'lucide-react-native/dist/esm/icons/scale';
+import Share2 from 'lucide-react-native/dist/esm/icons/share-2';
 import SlidersHorizontal from 'lucide-react-native/dist/esm/icons/sliders-horizontal';
 import Star from 'lucide-react-native/dist/esm/icons/star';
 import Trash2 from 'lucide-react-native/dist/esm/icons/trash-2';
 import X from 'lucide-react-native/dist/esm/icons/x';
-import { Alert, Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toggle } from '../../components/calculatorV2/Toggle';
@@ -22,14 +24,12 @@ import { LEGAL_VERSION } from '../../legal/LEGAL_CONTENT_HE';
 import { InfoMenuContext } from '../../hooks/use-info-menu';
 import { PRIVACY_POLICY_URL } from '../../legal/LEGAL_UI_STRINGS_HE';
 import { privacyOptionsRequired, showPrivacyOptions } from '../../lib/ads/initAds';
-import { openStorePage } from '../../lib/growth';
+import { openStorePage, reportProblem, shareApp } from '../../lib/growth';
 import { colors } from '../../constants/colors';
 import { isDark, setDark } from '../../constants/scheme';
 import { LTR } from '../../constants/rtl';
 import { Rubik } from '../../constants/themeV2';
 import LegalScreen from '../LegalScreen';
-
-const TEAL = '#009688';
 
 type MenuView = 'menu' | 'legal';
 
@@ -117,10 +117,11 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
               </Pressable>
             </View>
 
+            <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             <Text style={styles.h1} accessibilityRole="header">
               מידע
             </Text>
-            <Text style={styles.lead}>הרכבים וההיסטוריה שלך נשמרים רק במכשיר הזה.</Text>
+            <Text style={styles.lead}>הרכבים וההיסטוריה נשמרים רק במכשיר שלך.</Text>
 
             <View style={[styles.group, styles.groupGap]}>
               {/* the app reloads in the other colors, so the switch never has to change in place */}
@@ -128,19 +129,27 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
                 <View style={styles.tile}>
                   <Moon size={18} color={colors.text} strokeWidth={2} />
                 </View>
-                <Text style={[styles.rowLabel, styles.rowText]}>מצב כהה</Text>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowLabel}>מצב כהה</Text>
+                  <Text style={styles.rowSub}>האפליקציה נטענת מחדש</Text>
+                </View>
                 <Toggle value={isDark} onChange={setDark} label="מצב כהה" />
               </View>
             </View>
 
-            <View style={styles.group}>
-              <MenuRow icon={<Scale size={18} color={colors.text} strokeWidth={2} />} label="הצהרות משפטיות" sub="תנאי שימוש והגבלת אחריות" trail="chevron" onPress={() => setView('legal')} role="button" />
-              <MenuRow divider icon={<ExternalLink size={18} color={colors.text} strokeWidth={2} />} label="מדיניות פרטיות" sub="נפתח באתר" trail="external" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} role="link" />
-              {showAdPrivacy && (
-                <MenuRow divider icon={<SlidersHorizontal size={18} color={colors.text} strokeWidth={2} />} label="הגדרות פרטיות לפרסומות" trail="chevron" onPress={() => showPrivacyOptions().catch(() => {})} role="button" />
-              )}
+            <View style={[styles.group, styles.groupGap]}>
+              <MenuRow icon={<Mail size={18} color={colors.text} strokeWidth={2} />} label="משהו לא עובד? כתבו לנו" onPress={() => reportProblem(Constants.expoConfig?.version ?? '')} role="link" />
+              <MenuRow divider icon={<Share2 size={18} color={colors.text} strokeWidth={2} />} label="שתפו חבר" onPress={shareApp} role="button" />
               {Platform.OS !== 'web' && (
-                <MenuRow divider icon={<Star size={18} color={colors.text} strokeWidth={2} />} label="דרגו אותנו" sub={Platform.OS === 'ios' ? 'נפתח ב-App Store' : 'נפתח ב-Google Play'} trail="external" onPress={openStorePage} role="link" />
+                <MenuRow divider icon={<Star size={18} color={colors.text} strokeWidth={2} />} label={Platform.OS === 'ios' ? 'דרגו אותנו ב-App Store' : 'דרגו אותנו ב-Google Play'} onPress={openStorePage} role="link" />
+              )}
+            </View>
+
+            <View style={styles.group}>
+              <MenuRow icon={<Scale size={18} color={colors.text} strokeWidth={2} />} label="הצהרות משפטיות" onPress={() => setView('legal')} role="button" />
+              <MenuRow divider icon={<ShieldCheck size={18} color={colors.text} strokeWidth={2} />} label="מדיניות פרטיות" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} role="link" />
+              {showAdPrivacy && (
+                <MenuRow divider icon={<SlidersHorizontal size={18} color={colors.text} strokeWidth={2} />} label="הגדרות פרטיות לפרסומות" onPress={() => showPrivacyOptions().catch(() => {})} role="button" />
               )}
             </View>
 
@@ -156,6 +165,7 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
                 role="button"
               />
             </View>
+            </ScrollView>
           </Animated.View>
           <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="סגור" />
         </View>
@@ -164,11 +174,10 @@ function SideMenu({ visible, onClose, onDataDeleted }: { visible: boolean; onClo
   );
 }
 
-function MenuRow({ icon, label, sub, trail, onPress, role, divider, danger }: {
+function MenuRow({ icon, label, sub, onPress, role, divider, danger }: {
   icon: ReactNode;
   label: string;
   sub?: string;
-  trail?: 'chevron' | 'external';
   onPress: () => void;
   role: 'button' | 'link';
   divider?: boolean;
@@ -181,8 +190,6 @@ function MenuRow({ icon, label, sub, trail, onPress, role, divider, danger }: {
         <Text style={[styles.rowLabel, danger && { color: colors.danger }]}>{label}</Text>
         {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
       </View>
-      {trail === 'chevron' && <ChevronLeft size={18} color={colors.textMuted} strokeWidth={2} />}
-      {trail === 'external' && <ExternalLink size={16} color={colors.textMuted} strokeWidth={2} />}
     </TouchableOpacity>
   );
 }
@@ -208,21 +215,7 @@ export default function TabsLayout() {
       <Tabs
         tabBar={(props) => <CheckFuelTabBar {...props} />}
         screenOptions={{
-          headerShown: true,
-          headerTitle: 'CheckFuel',
-          headerTitleAlign: 'center',
-          headerTitleStyle: { fontWeight: 'bold', color: '#222' },
-          headerStyle: { backgroundColor: '#ffffff' },
-          headerLeft: () => (
-            <TouchableOpacity
-              onPress={() => setMenuOpen(true)}
-              style={styles.menuButton}
-              accessibilityRole="button"
-              accessibilityLabel="מידע ומסמכים משפטיים"
-            >
-              <MaterialIcons name="info-outline" size={28} color={TEAL} />
-            </TouchableOpacity>
-          ),
+          headerShown: false, // every tab has its own brand row and info button
           sceneStyle: { backgroundColor: colors.surface },
           // background tabs stop re-rendering while another tab is shown
           freezeOnBlur: true,
@@ -231,7 +224,6 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="calculator"
           options={{
-            headerShown: false, // the calculator hero has its own brand row and info button
             tabBarLabel: 'מחשבון דלק',
             tabBarIcon: ({ color, size }) => <MaterialIcons name="calculate" color={color} size={size} />,
           }}
@@ -239,7 +231,6 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="history"
           options={{
-            headerShown: false, // the history hero has its own brand row and info button
             tabBarLabel: 'היסטוריה',
             tabBarIcon: ({ color, size }) => <MaterialIcons name="history" color={color} size={size} />,
           }}
@@ -247,7 +238,6 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="vehicles"
           options={{
-            headerShown: false, // the vehicles hero has its own brand row and info button
             tabBarLabel: 'הרכבים שלי',
             tabBarIcon: ({ color, size }) => <MaterialIcons name="directions-car" color={color} size={size} />,
           }}
@@ -258,7 +248,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  menuButton: { paddingHorizontal: 16, paddingVertical: 8 },
   // row: in RTL the panel opens from the start (right) side
   overlay: { flex: 1, flexDirection: 'row' },
   scrim: { backgroundColor: colors.scrim },
@@ -274,12 +263,13 @@ const styles = StyleSheet.create({
   lead: { fontFamily: Rubik.regular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 4, marginBottom: 18, marginHorizontal: 4 },
   group: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.line, borderRadius: 22, paddingHorizontal: 14 },
   groupGap: { marginBottom: 12 },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.lineSubtle },
   tile: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   tileDanger: { backgroundColor: 'rgba(201,58,58,0.11)' },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowLabel: { fontFamily: Rubik.bold, fontSize: 15, color: colors.text },
   rowSub: { fontFamily: Rubik.regular, fontSize: 12, color: colors.textMuted },
+  scroll: { flexGrow: 1 }, // short phones scroll; on the rest the delete row stays at the bottom
   spacer: { flex: 1, minHeight: 18 },
 });

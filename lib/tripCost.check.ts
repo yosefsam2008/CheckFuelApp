@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 require.cache[require.resolve('@react-native-async-storage/async-storage')] = { exports: { default: {} } } as NodeModule;
 
 const { calculateAdjustedConsumption, calculateVehicleAge } = require('./data/fuelConsumptionAdjustments');
-const { computeTrip, DEFAULT_PREFS, priceFor, tripInputs, PRICE_HINT, routeCosts, cheapestIndex, cleanPerKm } = require('./tripCost') as typeof import('./tripCost');
+const { computeTrip, DEFAULT_PREFS, priceFor, tripInputs, PRICE_HINT, routeCosts, cheapestIndex, cleanPerKm, routeVerdict } = require('./tripCost') as typeof import('./tripCost');
 const { decodePolyline, routeOptions } = require('./route') as typeof import('./route');
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -92,6 +92,16 @@ for (const roundTrip of [false, true]) {
 }
 assert.deepEqual(routeCosts([10], { vehicle: car, roundTrip: false, fuelPrice: '0' }, DEFAULT_PREFS), [null]);
 assert.equal(cheapestIndex([null, null]), -1);
+
+// the line under the route cards: whole shekels, as on the cards
+const ok = [false, false];
+assert.equal(routeVerdict([60, 74], [80.2, 57.6], ok, 1, 1), 'המסלול הכי משתלם: ₪22 פחות מהמהיר, 14 דק׳ יותר');
+assert.equal(routeVerdict([60, 74], [80.2, 57.6], ok, 1, 1, true), 'המסלול הכי משתלם: ₪22 פחות מהמהיר, 14 דק׳ יותר בכל כיוון');
+assert.equal(routeVerdict([60, 74], [80.2, 57.6], ok, 0, 1), '₪22 יותר מהמסלול הזול, 14 דק׳ פחות');
+assert.equal(routeVerdict([60, 74], [50, 57.6], ok, 0, 0), 'המסלול הכי משתלם: גם הכי זול וגם הכי מהיר');
+assert.equal(routeVerdict([60, 74], [57.9, 57.6], ok, 1, 1), '', 'the same price on screen: nothing to claim');
+assert.equal(routeVerdict([60, 74], [80, 57], [true, false], 1, 1), '', 'a toll is missing from one price');
+assert.equal(routeVerdict([60], [80], [false], 0, 0), '');
 
 // ₪ per km input: digits and one point, up to 99.99
 for (const [typed, kept] of [['1', '1'], ['1,25', '1.25'], ['.5', '.5'], ['1.2.3', '1.2'], ['1234', '12'], ['abc', ''], ['', '']]) assert.equal(cleanPerKm(typed), kept);

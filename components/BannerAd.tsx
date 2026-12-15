@@ -59,14 +59,11 @@ export default React.memo(function AdBanner({ style, size = BannerAdSize.ANCHORE
 
   return (
     <View 
-      style={[
-        styles.adContainer, 
-        { minHeight: reservedHeight + 24 }, // Reserve slot height + padding vertical
-        style
-      ]}
+      // collapsed until an ad loads: an empty "ממומן" box looked broken (and stores reject empty ad slots)
+      style={adLoaded ? [styles.adContainer, { minHeight: reservedHeight + 24 }, style] : styles.waiting}
       onLayout={(e) => setSlotWidth(Math.floor(e.nativeEvent.layout.width) - 2)} // minus the 1px border each side
     >
-      <Text style={styles.adLabel}>ממומן</Text>    
+      {adLoaded && <Text style={styles.adLabel}>ממומן</Text>}
       
       {ready && slotWidth > 0 && <BannerAd
         unitId={AD_UNIT_ID}
@@ -85,6 +82,7 @@ export default React.memo(function AdBanner({ style, size = BannerAdSize.ANCHORE
 });
 
 const styles = StyleSheet.create({
+  waiting: { width: '100%', height: 1, overflow: 'hidden', opacity: 0 },
   adContainer: {
     alignItems: 'center',
     justifyContent: 'center',

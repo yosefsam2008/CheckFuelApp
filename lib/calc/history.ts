@@ -2,18 +2,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TripRecord } from '../../types/trip';
 
-export const DEDUPE_MS = 10 * 60 * 1000;
+export const SAME_TRIP_MS = 2 * 3600 * 1000;
 export const MAX_ROUTES = 10;
 export interface SavedRoute { id: string; label: string; km: number }
 
-// Same (vehicle, distance, cost rounded to the shekel) saved less than 10 minutes ago = same trip.
-export const isDuplicateTrip = (last: TripRecord | undefined, next: TripRecord) =>
+// Every result is saved, so the same trip worked out again (another car, round trip, a new price) within 2 hours must
+// update its record: same places, or with no places the same km.
+export const isSameTrip = (last: TripRecord | undefined, next: TripRecord) =>
   !!last &&
-  last.vehicleName === next.vehicleName &&
-  last.vehicleModel === next.vehicleModel &&
-  last.distance === next.distance &&
-  Math.round(last.totalCost) === Math.round(next.totalCost) &&
-  next.timestamp - last.timestamp < DEDUPE_MS;
+  next.timestamp - last.timestamp < SAME_TRIP_MS &&
+  last.from === next.from &&
+  last.to === next.to &&
+  (!!next.to || last.distance === next.distance);
 
 const latest = (h: TripRecord[]) => h.reduce<TripRecord | undefined>((m, t) => (!m || t.timestamp > m.timestamp ? t : m), undefined);
 
@@ -26,14 +26,15 @@ async function readHistory(): Promise<TripRecord[]> {
 export const nextId = (history: TripRecord[], now: number) =>
   String(Math.max(now, ...history.map((t) => Number(t.id) + 1).filter(Number.isFinite)));
 
-/** `id`: the stored record's, the new one or the duplicate it matched, so a bill can be attached to it later */
-export async function saveTrip(rec: TripRecord): Promise<{ status: 'saved' | 'duplicate'; id: string }> {
+/** Saves the trip and returns the stored record's id. `id`: the record this result already has, so a change made on the
+ * result screen updates it; without one, the latest record is updated when it is the same trip. A shared bill is kept. */
+export async function saveTrip(rec: TripRecord, id?: string | null): Promise<string> {
   const history = await readHistory();
   const last = latest(history);
-  if (last && isDuplicateTrip(last, rec)) return { status: 'duplicate', id: last.id };
-  const id = nextId(history, rec.timestamp);
-  await AsyncStorage.setItem('tripHistory', JSON.stringify([...history, { ...rec, id }]));
-  return { status: 'saved', id };
+  const old = history.find((t) => t.id === id) ?? (isSameTrip(last, rec) ? last : undefined);
+  const next = { ...rec, id: old?.id ?? nextId(history, rec.timestamp), ...(old?.bill && { bill: old.bill }) };
+  await AsyncStorage.setItem('tripHistory', JSON.stringify(old ? history.map((t) => (t === old ? next : t)) : [...history, next]));
+  return next.id;
 }
 
 /** puts a shared bill on a saved trip; false when the trip is gone */

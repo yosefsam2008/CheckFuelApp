@@ -21,7 +21,7 @@ assert.equal(billOpen(trip('a', { bill: bill('a'), timestamp: NOW - 31 * DAY }),
 assert.equal(billOpen(trip('a'), NOW), false, 'no bill');
 
 (async () => {
-  const input = { from: 'כפר סבא', to: 'אילת', km: 300, roundTrip: false, total: 120, toll: 0, people: 3 };
+  const input = { from: 'כפר סבא', to: 'אילת', km: 300, roundTrip: false, total: 120, toll: 0, extra: 0, people: 3 };
   assert.deepEqual(await createBill(input, null, reply({ id: 'Ab3dEf7hJk', url: 'https://checkfuel-data.vercel.app/t/Ab3dEf7hJk', key: 'k'.repeat(20), perPerson: 40, payers: 2 })), {
     id: 'Ab3dEf7hJk', url: 'https://checkfuel-data.vercel.app/t/Ab3dEf7hJk', payers: 2, perPerson: 40, paid: 0, names: [], key: 'k'.repeat(20),
   });

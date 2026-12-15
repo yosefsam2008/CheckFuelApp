@@ -1,7 +1,7 @@
 // Self-check for the road 6 toll estimate.
 // Run: npx ts-node --transpile-only -O "{\"module\":\"commonjs\",\"moduleResolution\":\"node\",\"customConditions\":null}" lib/tolls.check.ts
 import assert from 'node:assert/strict';
-import { road6Price, road6Toll, ROAD6, SECTIONS } from './tolls';
+import { OTHER_TOLLS, road6Price, road6Toll, ROAD6, SECTIONS, unpricedTolls } from './tolls';
 
 // Google's polyline encoding, so the test builds its own inputs (same helper as routeShape.check.ts)
 function encode(points: [number, number][]) {
@@ -50,5 +50,15 @@ assert.equal(road6Toll(encode(SECTIONS.slice(3, 6).flat().map(([a, b]) => [a, b 
 assert.equal(road6Toll(encode([[31.30, 34.89], [31.60, 34.81], [31.78, 34.83]])), 0);
 assert.equal(road6Toll(''), 0);
 assert.equal(road6Toll('!!!'), 0);
+
+// toll roads the price leaves out are named once, also when only one of their stretches is driven
+const [west, east, yokneam] = OTHER_TOLLS.map((t) => t.probes);
+assert.deepEqual(unpricedTolls(encode([...west, ...east])), ['מנהרות הכרמל']);
+assert.deepEqual(unpricedTolls(encode(east)), ['מנהרות הכרמל']);
+assert.deepEqual(unpricedTolls(encode([...yokneam, ...west])), ['מנהרות הכרמל', 'כביש 6 צפון']);
+// a street crossing above the tunnel, the priced part of road 6, and no route: nothing to say
+assert.deepEqual(unpricedTolls(encode([[32.80, 34.9870], [32.78, 34.9870]])), []);
+assert.deepEqual(unpricedTolls(along(0, 9)), []);
+assert.deepEqual(unpricedTolls(''), []);
 
 console.log('tolls.check: ok');

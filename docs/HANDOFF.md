@@ -9,11 +9,11 @@
    **זו שפת העיצוב המחייבת.** כל מסך חדש נבנה מאותם tokens, רכיבים ותנועה. לא ממציאים סגנון חדש.
 
 ## החלטות עיצוב שכבר נקבעו, ולא פותחים אותן מחדש
-- **מקור האמת לצבעים, ריווח וגופנים הוא `constants/theme.ts`** (`colors`, `radius`, `space`, `shadow`, `Heebo`). העיצוב שבקוד המחשבון מחייב, וגובר על `docs/redesign/phase3-preview.html` כשהם סותרים.
+- **מקור האמת לצבעים, ריווח וגופנים הוא `constants/theme.ts`** (`colors`, `radius`, `space`, `shadow`, `Rubik` ב-`constants/themeV2.ts`). העיצוב שבקוד המחשבון מחייב, וגובר על `docs/redesign/phase3-preview.html` כשהם סותרים.
 - המותג: ירוק `#34C759` (`colors.brandGreen`) וטורקיז `#00C7BE` (`colors.brandTeal`). הלוגו הוא gradient מירוק לטורקיז לכחול.
 - Gradient מותר רק בשני מקומות: `colors.heroGradient` בכותרת העליונה (hero), ו־`colors.ctaGradient` בכפתור הפעולה הראשי. בשאר הממשק אין gradient ואין קווים צבעוניים.
 - טקסט לבן יושב רק על ה־gradient של ה־hero או של ה־CTA, או על ירוק כהה. טקסט משני: `colors.textMuted`. מצב נבחר: `selectedFill`/`selectedBorder`/`selectedText`.
-- גופן: Heebo בלבד (`Heebo.regular` עד `Heebo.black`), גם למספרים וגם לטקסט.
+- גופן: Rubik בלבד (`Rubik.regular` עד `Rubik.extra`), גם למספרים וגם לטקסט.
 - סרגל טאבים תחתון עם 3 טאבים: מחשבון, היסטוריה, הרכבים שלי. כפתור מידע (i) בכותרת.
 - במחשבון יש כפתור "חשב", והתוצאה מתגלגלת כמו מונה של משאבת דלק.
 - **תנועה:** רגעי חתימה מוגדרים בלבד, וכל השאר משוב קצר.
@@ -45,7 +45,6 @@
     - `lib/calc/tripCost.ts`, כולל תיקון באג המחיר ברכב חשמלי
     - `lib/prices.ts`: מטמון, timeout ומחיר קודם
     - `lib/ads/policy.ts`: הגבלת פרסומות
-    - `lib/calc/defaultVehicle.ts`
     - `lib/calc/history.ts`
 
     העיצוב שלה הוחלף בעיצוב שבענף הנוכחי.

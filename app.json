@@ -67,7 +67,6 @@
           }
         }
       ],
-      "expo-web-browser",
       "expo-font",
       "expo-notifications",
       [

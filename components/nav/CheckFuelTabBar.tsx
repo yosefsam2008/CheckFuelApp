@@ -5,7 +5,8 @@ import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic, spring } from '../../constants/motion';
-import { colors, Heebo } from '../../constants/theme';
+import { colors } from '../../constants/theme';
+import { Rubik } from '../../constants/themeV2';
 import { LTR, NO_TOUCH } from '../../constants/rtl';
 
 // shortcut: fixed-height boxes cap system font scale (1.2-1.3x); other text scales freely.
@@ -100,5 +101,5 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconBox: { width: 28, height: 26 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: Heebo.bold, fontSize: 12, lineHeight: 15 },
+  label: { fontFamily: Rubik.bold, fontSize: 12, lineHeight: 15 },
 });

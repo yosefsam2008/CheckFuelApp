@@ -1,40 +1,50 @@
-// The calculator's state and logic, shared by the calculator screens. Moved unchanged out of app/(tabs)/calculator.tsx.
+// The calculator's state and logic.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Linking, Platform } from 'react-native';
-import type { PriceStatus } from '../components/calculator/FuelPriceDisplay';
-import type { ResultData } from '../components/calculator/ResultSheet';
-import type { InputMode, OriginStatus, RouteStatus } from '../components/calculator/RouteCard';
 import { LEGAL_UI_STRINGS } from '../legal/LEGAL_UI_STRINGS_HE';
 import { afterCalculation, afterShown, AdState, loadAdState, saveAdState, shouldShowInterstitial } from '../lib/ads/policy';
 import { attachBill, saveTrip } from '../lib/calc/history';
-import { markSessionError, onTripSaved } from '../lib/growth';
+import { markSessionError, onResultClosed } from '../lib/growth';
 import { syncReminders } from '../lib/reminders';
 import { addRecent, Favorites, FavKey, isGpsPlace, loadFavorites, loadOrigin, loadRecents, MY_LOCATION, Place, placeEndpoint, placeLabel, saveFavorites, saveOrigin, saveRecents } from '../lib/places';
 import { DEFAULT_PRICES, defaultIO, getPrices, PriceInfo, PriceResult } from '../lib/prices';
 import { endpointKey, getRoute, LatLng, RouteResult, routeOptions as toOptions, routeProviderConfigured } from '../lib/route';
-import { road6Toll } from '../lib/tolls';
-import { cheapestIndex, computeTrip, DEFAULT_PREFS, FuelPrices, Octane, priceField, priceFor, routeCosts, TripPrefs, tripInputs, TYPICAL_CARS, Vehicle } from '../lib/tripCost';
+import { road6Toll, unpricedTolls } from '../lib/tolls';
+import { CalculationResult, cheapestIndex, computeTrip, DEFAULT_PREFS, FuelPrices, Octane, priceField, priceFor, routeCosts, TripPrefs, tripInputs, TYPICAL_CARS, Vehicle } from '../lib/tripCost';
 import type { TripBill, TripRecord } from '../types/trip';
 
 const ROUND_TRIP_KEY = 'roundTrip';
+const FIX_TTL_MS = 120_000; // an older GPS fix may be another place: the driver has moved since
 const PREFS_KEY = 'tripPrefs'; // octane, mode, AC and ₪ per km: they belong to the driver, not to one trip
 
-type ToastMsg = { text: string; type: 'success' | 'error' };
+const AD_LOAD_DELAY_MS = 1500; // loading an ad freezes the UI for a moment: wait until the result has opened and rolled
 
-interface Options {
-  /** show the result UI (sheet or screen) */
-  presentResult: () => void;
-  /** hide it after a successful save */
-  dismissResult: () => void;
+type ToastMsg = { text: string; type: 'success' | 'error' };
+type InputMode = 'route' | 'manual';
+type OriginStatus = 'locating' | 'ok' | 'denied';
+type RouteStatus = 'idle' | 'loading' | 'ok' | 'error';
+export type PriceStatus = 'loading' | 'live' | 'estimate' | 'fallback';
+
+export interface ResultData {
+  result: CalculationResult;
+  unitPrice: number;
+  vehicle: Vehicle;
+  roundTrip: boolean;
+  toll: number; // road 6 for the whole trip (both ways on a round trip); 0 off road 6 and in manual-distance mode
+  unpricedTolls: string[]; // toll roads on the route that the total leaves out
+  extra: number; // the driver's ₪ per km times the trip's km; 0 when not set
+  destination: string; // navigation query; empty in manual-distance mode
+  from: string; // place names for the split message
+  to: string;
 }
 
 // one per app session: sessionShown must not reset when the screen remounts
 let adState: AdState | null = null;
 
-export function useFuelCalculator({ presentResult, dismissResult }: Options) {
+export function useFuelCalculator(presentResult: () => void) {
   const [toast, setToast] = useState<ToastMsg | null>(null);
 
   // ---------- vehicles ----------
@@ -110,11 +120,11 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     : octane === '98' && vehicle?.fueltype !== 'Diesel' ? 'estimate'
     : vehicle && priceInfo?.computed?.[priceField(vehicle)] === false ? 'estimate' // server sent its fixed fallback
     : 'live';
-  const priceDate = vehicle && priceField(vehicle) === 'Gasoline' ? priceInfo?.effectiveFrom : undefined; // the feed's date is the gasoline row's
 
   // ---------- route ----------
   const [originStatus, setOriginStatus] = useState<OriginStatus>('locating');
   const [here, setHere] = useState<LatLng | null>(null); // GPS
+  const hereAt = useRef(0); // when `here` was taken
   const [originPlace, setOriginPlace] = useState<Place | null>(null); // null = GPS
   const [destPlace, setDestPlace] = useState<Place | null>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
@@ -123,6 +133,7 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
   const [routePick, setRoutePick] = useState<number | null>(null); // null = the cheapest route
   const [inputMode, setInputMode] = useState<InputMode>('route');
   const [manualText, setManualText] = useState('');
+  const manual = inputMode === 'manual';
   const [roundTrip, setRoundTrip] = useState(false);
   const [recents, setRecents] = useState<Place[]>([]);
   const [favorites, setFavorites] = useState<Favorites>({});
@@ -135,7 +146,9 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
   const locate = async (): Promise<LatLng | null> => {
     setOriginStatus('locating');
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
+      // ask only when needed: on Android every request opens a system screen over the app, even when already granted
+      let perm = await Location.getForegroundPermissionsAsync();
+      if (!perm.granted) perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
         locError.current = perm.canAskAgain ? 'denied' : 'blocked';
         setOriginStatus('denied');
@@ -152,6 +165,7 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       const p = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
       locError.current = null;
       setHere(p);
+      hereAt.current = Date.now();
       setOriginStatus('ok');
       return p;
     } catch {
@@ -199,8 +213,13 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     setRoutePick(null);
     try {
       if (!routeProviderConfigured) throw new Error('not_configured');
-      if (!from && !here) setRouteStatus('loading'); // locating can take seconds
-      const a = from ? placeEndpoint(from) : here ?? (await locate()); // retries after a denial or a failed fix
+      const fresh = !!here && Date.now() - hereAt.current < FIX_TTL_MS;
+      if (!from && !fresh) {
+        setRoute(null); // never price the old spot while locating, which can take seconds
+        setRouteStatus('loading');
+      }
+      const a = from ? placeEndpoint(from) : fresh ? here : await locate(); // retries after a denial or a failed fix
+      if (id !== routeRequest.current) return;
       const b = placeEndpoint(to);
       if (!a && !from) throw new Error('no_origin');
       if (!a || !b) throw new Error('unresolved');
@@ -220,8 +239,9 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       setRouteStatus('ok');
     } catch (e) {
       if (id !== routeRequest.current) return;
-      markSessionError();
       const msg = (e as Error).message;
+      // saying no to location is a choice, not a failure: it must not cancel the review prompt
+      if (msg !== 'no_origin' || locError.current === 'no_fix') markSessionError();
       setRoute(null);
       setRouteStatus('error');
       setRouteError(
@@ -265,26 +285,6 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     if (destPlace) searchRoute(p, destPlace);
   };
 
-  // GPS origin becomes a fixed "my location" destination, so take a fresh fix first
-  const swap = async () => {
-    if (!destPlace) return;
-    const nextOrigin = isGpsPlace(destPlace) ? null : destPlace;
-    let nextDest = originPlace;
-    if (!nextDest) {
-      const pos = await locate();
-      if (!pos) {
-        setRouteStatus('error');
-        setRouteError('אין גישה למיקום, אי אפשר להחליף כיוון');
-        return;
-      }
-      nextDest = { main: MY_LOCATION, lat: pos.latitude, lng: pos.longitude };
-    }
-    setOriginPlace(nextOrigin);
-    saveOrigin(nextOrigin);
-    setDestPlace(nextDest);
-    searchRoute(nextOrigin, nextDest);
-  };
-
   const retryRoute = async () => {
     // a blocked permission can only be fixed in Settings; once granted there, the next tap searches
     if (!originPlace && locError.current === 'blocked') {
@@ -292,6 +292,12 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       if (!p?.granted) return void Linking.openSettings();
     }
     if (destPlace) searchRoute(originPlace, destPlace);
+  };
+
+  /** Back in the app, or back from the result: a GPS trip is measured again if the driver may have moved. */
+  const refreshOrigin = () => {
+    if (originPlace || !destPlace || manual || !here || Date.now() - hereAt.current < FIX_TTL_MS) return;
+    searchRoute(null, destPlace);
   };
 
   const destination = destPlace ? (isGpsPlace(destPlace) ? `${destPlace.lat},${destPlace.lng}` : placeLabel(destPlace)) : '';
@@ -309,10 +315,12 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
   const routeTrips = routeCosts(routeOptions.map((o) => o.distanceKm), { vehicle, roundTrip, fuelPrice }, prefs);
   const routeTolls = useMemo(() => (route ? toOptions(route).map((o) => road6Toll(o.polyline) * (roundTrip ? 2 : 1)) : []), [route, roundTrip]);
   const routeTotals = routeTrips.map((t, i) => (t ? t.totalCost + (routeTolls[i] ?? 0) + t.distance * prefs.perKm : null));
-  const cheapestRouteIndex = cheapestIndex(routeTotals.map((c) => (c == null ? null : { totalCost: c })));
+  // a route with a toll we can't price never counts as the cheapest, unless that is true of all of them
+  const routeUnpriced = useMemo(() => (route ? toOptions(route).map((o, i) => unpricedTolls(o.polyline).length > 0 || (o.hasToll && !routeTolls[i])) : []), [route, routeTolls]);
+  const allUnpriced = routeUnpriced.every(Boolean);
+  const cheapestRouteIndex = cheapestIndex(routeTotals.map((c, i) => (c == null || (routeUnpriced[i] && !allUnpriced) ? null : { totalCost: c })));
   const selectedRouteIndex = routePick ?? Math.max(cheapestRouteIndex, 0);
 
-  const manual = inputMode === 'manual';
   const { manualError, km, price, missing } = tripInputs({
     vehicle,
     manual,
@@ -324,21 +332,19 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
   });
 
   // ---------- calculate ----------
-  const disabledReason = missing?.hint ?? null;
-
   const [resultData, setResultData] = useState<ResultData | null>(null);
   // an interstitial is due: the screen loads it while the result is open and shows it once the result closes
   const [adDue, setAdDue] = useState(false);
   const adDone = () => setAdDue(false);
 
   const buildResult = (): ResultData | null => {
-    if (disabledReason || !vehicle) return null;
+    if (missing || !vehicle) return null;
     const result = computeTrip(vehicle, km, price, prefs);
-    const ecoCost = computeTrip(vehicle, km, price, { ...prefs, mode: 'eco' }).totalCost;
     const routed = !manual && !!destPlace;
     return {
-      result, ecoCost, mode: prefs.mode, unitPrice: price, vehicle, roundTrip,
+      result, unitPrice: price, vehicle, roundTrip,
       toll: routed ? (routeTolls[selectedRouteIndex] ?? 0) : 0,
+      unpricedTolls: routed ? unpricedTolls(routeOptions[selectedRouteIndex]?.polyline ?? '') : [],
       extra: result.distance * prefs.perKm,
       destination: routed ? destination : '',
       from: routed ? (originPlace?.main ?? MY_LOCATION) : '',
@@ -349,14 +355,30 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
   /** Recompute the shown result from the current inputs, without the ad flow (for edits made on the result screen). */
   const refreshResult = () => {
     const data = buildResult();
-    if (data) setResultData(data);
+    if (data) show(data);
+  };
+
+  // every result goes to history by itself; a change made on the result screen updates the same record
+  const tripId = useRef<string | null>(null);
+  const saves = useRef(Promise.resolve()); // one at a time, so a quick change never writes a second record
+  const show = (data: ResultData) => {
+    setResultData(data);
+    saves.current = saves.current
+      .then(async () => {
+        tripId.current = await saveTrip(recordOf(data, Date.now()), tripId.current);
+      })
+      .catch((error) => {
+        console.error('Failed to save the trip:', error);
+        markSessionError();
+      });
   };
 
   const calculate = async () => {
     const data = buildResult();
     if (!data) return;
     Keyboard.dismiss();
-    setResultData(data);
+    saves.current = saves.current.then(() => void (tripId.current = null));
+    show(data);
     presentResult(); // the result never waits on an ad
 
     if (Platform.OS === 'web') return;
@@ -364,10 +386,10 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
       // frequency caps live in lib/ads/policy (never the first result, >=3 calcs and >=3 min apart, <=2 per session)
       const s = (adState ??= await loadAdState());
       const now = Date.now();
-      const show = shouldShowInterstitial(s, now);
-      adState = show ? afterShown(s, now) : afterCalculation(s);
+      const due = shouldShowInterstitial(s, now);
+      adState = due ? afterShown(s, now) : afterCalculation(s);
       saveAdState(adState);
-      if (show) setAdDue(true);
+      if (due) setTimeout(() => setAdDue(true), AD_LOAD_DELAY_MS);
     } catch {}
   };
 
@@ -391,53 +413,21 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     to: d.to || undefined,
   });
 
-  // the result this sheet already saved (or is saving): a double tap or a tap during dismiss must not insert twice
-  const savedFor = useRef<ResultData | null>(null);
-  const savedId = useRef<string | null>(null);
-  const saveToHistory = async () => {
-    if (!resultData) return;
-    if (savedFor.current === resultData) {
-      dismissResult(); // saved already, e.g. with the bill it was shared with
-      return setToast({ text: 'כבר נשמר', type: 'success' });
-    }
-    savedFor.current = resultData;
-    try {
-      const { status, id } = await saveTrip(recordOf(resultData, Date.now()));
-      savedId.current = id;
-      dismissResult();
-      setToast({ text: status === 'duplicate' ? 'כבר נשמר' : LEGAL_UI_STRINGS.toasts.dataSaved, type: 'success' });
-      if (status === 'saved') {
-        onTripSaved();
-        setTimeout(() => syncReminders(true), 1500); // ask for notifications once the result sheet has closed
-      }
-    } catch (error) {
-      savedFor.current = null; // nothing was written, so a retry must be allowed
-      console.error('Failed to save calculation:', error);
-      markSessionError();
-      setToast({ text: LEGAL_UI_STRINGS.errors.apiError, type: 'error' });
-    }
+  /** The split went out with a bill: it joins the trip's record, so the history row can show who paid. */
+  const billSent = useRef(false);
+  const billShared = async (bill: TripBill) => {
+    billSent.current = true;
+    await saves.current;
+    if (tripId.current) await attachBill(tripId.current, bill).catch((error) => console.error('Failed to save the bill:', error));
+    syncReminders(false); // schedules tomorrow evening's "not everyone paid" nudge, if notifications are on
   };
 
-  /** The split went out with a bill: the trip goes to history with it (or gets it, if saved already), so the
-   * history row can show who paid. Silent: the result screen stays open. */
-  const billShared = async (bill: TripBill) => {
-    const data = resultData;
-    if (!data) return;
-    try {
-      let id = savedFor.current === data ? savedId.current : null;
-      if (!id) {
-        savedFor.current = data;
-        const r = await saveTrip({ ...recordOf(data, Date.now()), bill });
-        savedId.current = r.id;
-        if (r.status === 'saved') return onTripSaved();
-        id = r.id; // the same trip was saved a moment ago: give it the bill
-      }
-      await attachBill(id, bill);
-    } catch (error) {
-      console.error('Failed to save the bill:', error);
-    } finally {
-      syncReminders(false); // schedules tomorrow evening's "not everyone paid" nudge, if notifications are on
-    }
+  /** At most one question after a result: notifications once a split went out (the nudge needs them), else a review. */
+  const resultClosed = () => {
+    if (adDue) return;
+    if (!billSent.current) return void onResultClosed();
+    billSent.current = false;
+    setTimeout(() => syncReminders(true), 1500); // once the result screen has closed
   };
 
   useEffect(() => {
@@ -451,15 +441,15 @@ export function useFuelCalculator({ presentResult, dismissResult }: Options) {
     // vehicles
     vehicles, vehicle, selectVehicle,
     // price
-    livePrices, pricesLoading, priceStatus, priceDate, octane, fuelPrice, setFuelPrice,
+    livePrices, priceStatus, octane, fuelPrice, setFuelPrice,
     // route
-    here, originStatus, originPlace, destPlace, route, routeStatus, routeError, inputMode, setInputMode,
+    here, originStatus, originPlace, destPlace, routeStatus, routeError, inputMode, setInputMode,
     manual, manualText, setManualText, manualError, roundTrip, changeRoundTrip, recents, favorites,
-    pickDestination, pickOrigin, swap, retryRoute, saveFavorite, km,
-    routeOptions, routeTotals, routeTolls, cheapestRouteIndex, selectedRouteIndex, selectRoute: setRoutePick,
+    pickDestination, pickOrigin, retryRoute, refreshOrigin, saveFavorite, km,
+    routeOptions, routeTotals, routeTolls, routeUnpriced, cheapestRouteIndex, selectedRouteIndex, selectRoute: setRoutePick,
     // trip factors
     prefs, setPrefs: changePrefs,
     // calculate
-    missing, disabledReason, calculate, resultData, refreshResult, saveToHistory, billShared, adDue, adDone,
+    missing, calculate, resultData, refreshResult, resultClosed, billShared, adDue, adDone,
   };
 }

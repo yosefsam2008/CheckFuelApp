@@ -158,7 +158,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
       <div class="kicker">מסמך משפטי</div>
       <h1>מדיניות פרטיות</h1>
       <div class="rule"></div>
-      <div class="meta"><span>בתוקף מ־<b>26 במרץ 2026</b></span><span>עודכן לאחרונה: <b>1 בדצמבר 2026</b></span></div>
+      <div class="meta"><span>בתוקף מ־<b>26 במרץ 2026</b></span><span>עודכן לאחרונה: <b>14 בדצמבר 2026</b></span></div>
       <p class="intro">אנחנו רוצים שתדעו בדיוק מה קורה עם המידע שלכם ב־CheckFuel. כתבנו את המסמך הזה בשפה פשוטה ככל האפשר, בלי להתחמק מהפרטים.</p>
     </div>
 
@@ -207,9 +207,11 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
         <section id="he-2">
           <h2><span class="n">2</span>איזה מידע מעובד</h2>
           <div class="body">
-            <p>CheckFuel בנויה כך שרוב העבודה נעשית על המכשיר שלכם. אין צורך לפתוח חשבון, ואין לנו מאגר של משתמשים או של המידע שאתם מזינים. שתי פעולות עוברות דרך שרת קטן שאנחנו מפעילים: חישוב מרחק הנסיעה (סעיף 3) והורדת מחירי הדלק (סעיף 4).</p>
+            <p>CheckFuel בנויה כך שרוב העבודה נעשית על המכשיר שלכם. אין צורך לפתוח חשבון, ואין לנו מאגר של משתמשים. ארבע פעולות עוברות דרך שרת קטן שאנחנו מפעילים: חיפוש יעד וחישוב מרחק הנסיעה (סעיף 3), הורדת מחירי הדלק (סעיף 4), ודף התשלום שנוצר כששולחים לחברים חלוקה (בהמשך הסעיף הזה).</p>
             <h3>מידע שאתם מזינים</h3>
-            <p class="note">פרטי רכב, מספרי רישוי, צריכת דלק, מחירי דלק, יעדים אחרונים והיסטוריית נסיעות נשמרים <strong>באחסון המקומי של המכשיר</strong>. המידע הזה לא נשלח אלינו, ואין לנו גישה אליו. החריג היחיד: כשאתם מחפשים רכב לפי מספר רישוי, המספר נשלח למאגר כלי הרכב של משרד התחבורה ב־data.gov.il, כדי לקבל את פרטי הרכב.</p>
+            <p class="note">פרטי רכב, מספרי רישוי, צריכת דלק, מחירי דלק, יעדים אחרונים והיסטוריית נסיעות נשמרים <strong>באחסון המקומי של המכשיר</strong>. המידע הזה לא נשלח אלינו, ואין לנו גישה אליו. יש שני חריגים: כשאתם מחפשים רכב לפי מספר רישוי, המספר נשלח למאגר כלי הרכב של משרד התחבורה ב־data.gov.il, כדי לקבל את פרטי הרכב. וכשאתם שולחים לחברים חלוקה, נוצר דף תשלום, כמו שמוסבר כאן.</p>
+            <h3>דפי תשלום</h3>
+            <p>כששולחים לחברים חלוקה של נסיעה, השרת שלנו יוצר דף תשלום ושומר בו את שמות המקומות, המרחק, הסכומים ומספר הנוסעים. כל מי שיש לו את הקישור יכול לפתוח את הדף. כשנוסע מסמן ״שילמתי״, נשמר מזהה אקראי מהדפדפן שלו, כדי שלא ייספר פעמיים, וגם השם שהקליד, אם הקליד. השם מוצג לכל מי שפותח את הדף ולנהג. הדף וכל מה שנשמר בו נמחקים אחרי 30 יום. הכסף עובר בביט או בפייבוקס, לא דרכנו, ואיננו רואים את פרטי התשלום.</p>
             <h3>מידע שנאסף על ידי שירותי צד שלישי</h3>
             <p>כדי להציג פרסומות שמממנות את האפליקציה, שירות הפרסום המפורט בסעיף 4 עשוי לאסוף מהמכשיר באופן אוטומטי מידע טכני, כמו:</p>
             <ul class="l">
@@ -233,7 +235,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
           <h2><span class="n">3</span>נתוני מיקום</h2>
           <div class="body">
             <p>כשמחשבים נסיעה לפי יעד, האפליקציה מבקשת הרשאת מיקום כדי לקבוע את נקודת המוצא. ההרשאה היא <strong>רשות</strong>. אפשר לסרב ולהקליד את מרחק הנסיעה ידנית.</p>
-            <p>כשההרשאה ניתנת, המיקום וטקסט היעד נשלחים ברגע החישוב בלבד, בחיבור מוצפן (HTTPS), לשרת שאנחנו מפעילים אצל Vercel. השרת מעביר אותם ל־Google Routes API, שמחשב את מרחק הנסיעה ומעבד את הבקשה לפי מדיניות הפרטיות של Google. כדי לא לשלוח שוב את אותה בקשה, השרת שומר את התוצאה בזיכרון זמני, לפי מיקום שמעוגל לכ־100 מטר וטקסט היעד. הזיכרון הזה לא נכתב למסד נתונים, ונמחק כשהשרת מופעל מחדש.</p>
+            <p>כשההרשאה ניתנת, המיקום וטקסט היעד נשלחים ברגע החישוב בלבד, בחיבור מוצפן (HTTPS), לשרת שאנחנו מפעילים אצל Vercel. השרת מעביר אותם ל־Google Routes API, שמחשב את מרחק הנסיעה ומעבד את הבקשה לפי מדיניות הפרטיות של Google. כשמקלידים יעד, הטקסט נשלח באותה דרך ל־Google Places API, כדי להציע מקומות. כדי לא לשלוח שוב את אותה בקשה, השרת שומר את המסלול ליממה, לפי מיקום שמעוגל לכ־100 מטר והיעד, ואת הצעות החיפוש עד 7 ימים, לפי הטקסט שהוקלד ואזור של כ־10 ק״מ. בשתי השמירות אין שם, מספר רכב או מזהה מכשיר.</p>
             <p><strong>איננו שומרים היסטוריית מיקומים</strong> ואיננו משתמשים במיקום ברקע. היעדים האחרונים נשמרים כטקסט במכשיר שלכם בלבד.</p>
             <p>אפשר לבטל את ההרשאה בכל עת. ב־Android: <kbd>הגדרות</kbd> ← <kbd>אפליקציות</kbd> ← <kbd>CheckFuel</kbd> ← <kbd>הרשאות</kbd>. ב־iPhone: <kbd>הגדרות</kbd> ← <kbd>CheckFuel</kbd> ← <kbd>מיקום</kbd>.</p>
           </div>
@@ -284,7 +286,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
           <h2><span class="n">7</span>אחסון, אבטחה ושמירה</h2>
           <div class="body">
             <p>המידע שאתם מזינים נשמר באחסון הפרטי של האפליקציה במכשיר, שאפליקציות אחרות אינן יכולות לקרוא, עד שתמחקו אותו או תסירו את האפליקציה. האפליקציה אינה מצפינה אותו בנפרד, מעבר להגנות של מערכת ההפעלה.</p>
-            <p>כל התקשורת של האפליקציה מוצפנת בזמן ההעברה (HTTPS/TLS). לשרת שלנו אין מסד נתונים. ייתכן ש־Vercel שומרת יומני גישה טכניים, כמו זמן הבקשה וכתובת IP, לתקופה מוגבלת לפי המדיניות שלה. מידע שנאסף על ידי Google נשמר אצלה לפי מדיניות השמירה שלה.</p>
+            <p>כל התקשורת של האפליקציה מוצפנת בזמן ההעברה (HTTPS/TLS). השרת שלנו שומר את דפי התשלום ל־30 יום, את הצעות החיפוש עד 7 ימים ואת המסלולים ליממה, והם נמחקים מעצמם. ייתכן ש־Vercel שומרת יומני גישה טכניים, כמו זמן הבקשה וכתובת IP, לתקופה מוגבלת לפי המדיניות שלה. מידע שנאסף על ידי Google נשמר אצלה לפי מדיניות השמירה שלה.</p>
             <p class="note amber">מכיוון שהמידע נשמר במכשיר, אבטחתו תלויה גם במכשיר עצמו. מומלץ להשתמש בנעילת מסך ולעדכן את מערכת ההפעלה. אף שיטת העברה או אחסון אינה בטוחה לחלוטין, ולכן איננו יכולים להבטיח אבטחה מוחלטת.</p>
           </div>
         </section>
@@ -379,7 +381,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
       <div class="kicker">Legal</div>
       <h1>Privacy Policy</h1>
       <div class="rule"></div>
-      <div class="meta"><span>Effective <b>March 26, 2026</b></span><span>Last updated <b>December 1, 2026</b></span></div>
+      <div class="meta"><span>Effective <b>March 26, 2026</b></span><span>Last updated <b>December 14, 2026</b></span></div>
       <p class="intro">We want you to know exactly what happens to your information in CheckFuel. We wrote this policy in plain language without skipping the details.</p>
     </div>
 
@@ -428,9 +430,11 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
         <section id="en-2">
           <h2><span class="n">2</span>Information we process</h2>
           <div class="body">
-            <p>CheckFuel is designed so that most of the work happens on your device. You do not need an account, and we keep no database of users or of the data you enter. Two features pass through a small server we operate: driving-distance calculation (Section 3) and fuel-price downloads (Section 4).</p>
+            <p>CheckFuel is designed so that most of the work happens on your device. You do not need an account, and we keep no database of users. Four features pass through a small server we operate: destination search and driving-distance calculation (Section 3), fuel-price downloads (Section 4), and the payment page created when you send a split to friends (later in this section).</p>
             <h3>Information you enter</h3>
-            <p class="note">Vehicle details, license plate numbers, fuel consumption, fuel prices, recent destinations and trip history are stored <strong>in your device’s local storage</strong>. This information is not sent to us and we have no access to it. The one exception: when you look up a vehicle by plate number, the plate number is sent to the Israeli Ministry of Transport vehicle registry on data.gov.il to retrieve the vehicle details.</p>
+            <p class="note">Vehicle details, license plate numbers, fuel consumption, fuel prices, recent destinations and trip history are stored <strong>in your device’s local storage</strong>. This information is not sent to us and we have no access to it. There are two exceptions: when you look up a vehicle by plate number, the plate number is sent to the Israeli Ministry of Transport vehicle registry on data.gov.il to retrieve the vehicle details; and when you send a split to friends, a payment page is created, as explained here.</p>
+            <h3>Payment pages</h3>
+            <p>When you send a trip split to friends, our server creates a payment page and stores the place names, the distance, the amounts and the number of passengers. Anyone who has the link can open the page. When a passenger taps “I paid”, we store a random identifier from their browser, so they are not counted twice, and the name they typed, if any. The name is shown to anyone who opens the page and to the driver. The page and everything stored with it are deleted after 30 days. The money moves in Bit or PayBox, not through us, and we do not see payment details.</p>
             <h3>Information collected by third-party services</h3>
             <p>To show the advertising that funds the App, the advertising service listed in Section 4 may automatically collect technical information from your device, such as:</p>
             <ul class="l">
@@ -454,7 +458,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
           <h2><span class="n">3</span>Location data</h2>
           <div class="body">
             <p>When you calculate a trip by destination, the App asks for location permission to set your starting point. This permission is <strong>optional</strong>; you can decline and type the trip distance manually.</p>
-            <p>When granted, your location and the destination text are sent only at the moment of calculation, over an encrypted connection (HTTPS), to a server we operate on Vercel. The server forwards them to the Google Routes API, which calculates the driving distance and processes the request under Google’s privacy policy. To avoid repeating identical requests, the server keeps the result in temporary memory, keyed by your location rounded to about 100 meters and the destination text. This memory is not written to any database and is cleared when the server restarts.</p>
+            <p>When granted, your location and the destination text are sent only at the moment of calculation, over an encrypted connection (HTTPS), to a server we operate on Vercel. The server forwards them to the Google Routes API, which calculates the driving distance and processes the request under Google’s privacy policy. When you type a destination, the text is sent the same way to the Google Places API to suggest places. To avoid repeating identical requests, the server keeps the route for one day, keyed by your location rounded to about 100 meters and the destination, and keeps search suggestions for up to 7 days, keyed by the typed text and an area of about 10 km. Neither contains a name, a plate number or a device identifier.</p>
             <p><strong>We do not store location history</strong> and do not use your location in the background. Recent destinations are saved as text on your device only.</p>
             <p>You can revoke permission at any time. On Android: <kbd>Settings</kbd> → <kbd>Apps</kbd> → <kbd>CheckFuel</kbd> → <kbd>Permissions</kbd>. On iPhone: <kbd>Settings</kbd> → <kbd>CheckFuel</kbd> → <kbd>Location</kbd>.</p>
           </div>
@@ -505,7 +509,7 @@ html[lang=he] [data-l=he],html[lang=en] [data-l=en]{display:revert}
           <h2><span class="n">7</span>Storage, security &amp; retention</h2>
           <div class="body">
             <p>The information you enter is kept in the App’s private storage on your device, which other apps cannot read, until you delete it or uninstall the App. The App does not encrypt it separately beyond the protections of the operating system.</p>
-            <p>All App communication is encrypted in transit (HTTPS/TLS). Our server has no database. Vercel may keep technical access logs, such as request time and IP address, for a limited period under its own policy. Information collected by Google is retained under Google’s retention policies.</p>
+            <p>All App communication is encrypted in transit (HTTPS/TLS). Our server keeps payment pages for 30 days, search suggestions for up to 7 days and routes for one day; they are then deleted automatically. Vercel may keep technical access logs, such as request time and IP address, for a limited period under its own policy. Information collected by Google is retained under Google’s retention policies.</p>
             <p class="note amber">Because your data is stored on your device, its security also depends on the device itself. We recommend using a screen lock and keeping your operating system updated. No method of transmission or storage is completely secure, so we cannot guarantee absolute security.</p>
           </div>
         </section>

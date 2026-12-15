@@ -19,7 +19,11 @@ export function initAds(): Promise<boolean> {
   initPromise ??= (async () => {
     try {
       // App isn't distributed in the EEA, so no UMP form is configured; a consent error must not block ads.
-      const info = await AdsConsent.gatherConsent().catch(() => null);
+      // The consent check goes over the network on every launch. A returning user's saved answer already allows ads,
+      // so the SDK starts at once and the fresh check finishes in the background (Google's own early-init pattern).
+      const gathering = AdsConsent.gatherConsent().catch(() => null);
+      const saved = await AdsConsent.getConsentInfo().catch(() => null);
+      const info = saved?.canRequestAds ? saved : await gathering;
       if (info && !info.canRequestAds) return false;
       // users may be 17: no mature-rated ads
       await mobileAds().setRequestConfiguration({

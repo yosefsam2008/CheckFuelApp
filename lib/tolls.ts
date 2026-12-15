@@ -4,7 +4,7 @@
 // a road crossing road 6, or a short merge onto it (Modiin to Tel Aviv via Daniel), passes only one to three.
 // Probes are points on road 6 about 550 m apart, none within 500 m of an interchange, on the stretches OpenStreetMap
 // tags toll=yes (© OpenStreetMap contributors, ODbL).
-// shortcut: road 6 north (Yokneam and Somech sections, about ₪2-5) and the Carmel tunnels are not priced; add them if asked.
+// shortcut: road 6 north and the Carmel tunnels are named on the result, not priced (OTHER_TOLLS); add prices if asked.
 import { decodePolyline } from './route';
 
 // south to north: Sorek-Nesharim, Nesharim-Ben Shemen (Daniel inside, billed as one), Ben Shemen-Nahshonim, Nahshonim-Kesem,
@@ -50,9 +50,32 @@ function near(p: [number, number], pts: [number, number][]) {
   return false;
 }
 
+const drives = (probes: [number, number][], pts: [number, number][]) => probes.filter((p) => near(p, pts)).length >= Math.min(4, Math.ceil(probes.length * 0.6));
+
 /** which of the 10 sections the route drives */
-export const road6Sections = (pts: [number, number][]) =>
-  SECTIONS.map((probes) => probes.filter((p) => near(p, pts)).length >= Math.min(4, Math.ceil(probes.length * 0.6)));
+export const road6Sections = (pts: [number, number][]) => SECTIONS.map((probes) => drives(probes, pts));
+
+// Toll stretches the total leaves out, so the result screen says so. Same source and rule as SECTIONS.
+// shortcut: the fast lane on road 1 runs beside the free lanes, too close to tell apart from the route alone.
+export const OTHER_TOLLS: { name: string; probes: [number, number][] }[] = [
+  // west tunnel, then east; entering by the interchange between them drives only one
+  { name: 'מנהרות הכרמל', probes: [[32.79227, 34.97623], [32.79198, 34.97984], [32.79168, 34.98344], [32.79139, 34.98705], [32.79109, 34.99065], [32.79080, 34.99426], [32.79052, 34.99790]] },
+  { name: 'מנהרות הכרמל', probes: [[32.78997, 35.01243], [32.78918, 35.01595], [32.78840, 35.01943], [32.78822, 35.02318]] },
+  // Yokneam, then HaMovil to Somech; the road between them is free
+  { name: 'כביש 6 צפון', probes: [[32.65989, 35.10227], [32.66452, 35.10230], [32.66914, 35.10128], [32.67346, 35.10316]] },
+  { name: 'כביש 6 צפון', probes: [[32.73041, 35.10386], [32.73465, 35.10580], [32.73901, 35.10758], [32.74362, 35.10847], [32.74818, 35.10911], [32.75263, 35.11077], [32.75611, 35.11435], [32.75952, 35.11804], [32.76386, 35.11974], [32.76848, 35.12026], [32.77256, 35.12295], [32.77545, 35.12728]] },
+];
+
+/** names of the toll roads on the route that the price does not include */
+export function unpricedTolls(polyline: string): string[] {
+  if (!polyline) return [];
+  try {
+    const pts = decodePolyline(polyline);
+    return [...new Set(OTHER_TOLLS.filter((t) => drives(t.probes, pts)).map((t) => t.name))];
+  } catch {
+    return []; // a malformed polyline must not break the result
+  }
+}
 
 /** the price for one trip over those sections: the central part by section count, section 18 on top */
 export function road6Price(driven: boolean[]) {

@@ -15,6 +15,12 @@ export function formatPlate(plate: string): string {
 /** "MERCEDES-BENZ" -> "Mercedes-Benz", "toyota" -> "Toyota" */
 export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, sep, c) => sep + c.toUpperCase());
 
+/** "MAZDA" + "MAZDA 3" -> "Mazda 3": the registry's model often repeats the brand */
+export function foundTitle(brand = '', model = '') {
+  const b = brand.trim().toLowerCase(), m = model.trim();
+  return titleCase(b && `${m.toLowerCase()} `.startsWith(`${b} `) ? m : `${b} ${m}`.trim());
+}
+
 /** Shown consumption: km/L, or kWh per 100 km for Electric and PHEV; null when unknown */
 export const shownConsumption = (v: Pick<Vehicle, 'avgConsumption' | 'fueltype'>) => (v.avgConsumption ? toDisplay(v.avgConsumption, v.fueltype) : null);
 
@@ -48,3 +54,6 @@ export function vehicleLabels(v: Pick<Vehicle, 'name' | 'brand' | 'model' | 'yea
   const parts = [brand, nick ? model : '', v.year ? String(v.year) : ''].filter((t) => t && t !== title);
   return { title, brand: parts[0] === brand ? brand : '', subline: parts.join(' · ') };
 }
+
+/** the vehicle's display name; the model only when there is no name */
+export const vehicleTitle = (v: Pick<Vehicle, 'name' | 'model'>) => (v.name ?? '').trim() || (v.model ?? '').trim();

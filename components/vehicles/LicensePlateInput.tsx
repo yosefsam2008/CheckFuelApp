@@ -34,6 +34,12 @@ interface Props {
 export function LicensePlateInput({ value, onChangeText, editable = true, scanning = false, shake = false }: Props) {
   const reduced = useRevealReduced();
   const [focused, setFocused] = useState(false);
+  // people come here to type the number. Not autoFocus: during the screen's slide-in it can focus without opening the keyboard
+  const input = useRef<TextInput>(null);
+  useEffect(() => {
+    const t = setTimeout(() => input.current?.focus(), 450);
+    return () => clearTimeout(t);
+  }, []);
   // plate digits only; Rubik stands in until the font file is loaded
   const [barlow] = useFonts({ BarlowCondensed_700Bold });
   const glyphFont = { fontFamily: barlow ? 'BarlowCondensed_700Bold' : Rubik.extra };
@@ -113,6 +119,7 @@ export function LicensePlateInput({ value, onChangeText, editable = true, scanni
           onChangeText={onChangeText}
           keyboardType="number-pad"
           maxLength={10}
+          ref={input}
           editable={editable}
           caretHidden
           selectionColor="transparent"

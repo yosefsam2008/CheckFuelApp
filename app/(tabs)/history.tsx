@@ -161,7 +161,7 @@ export default function HistoryScreen() {
     setTrips(next);
     setOpenId(null);
     setConfirmAll(false);
-    if (await persist(next)) setToast({ text: 'הנסיעה נמחקה', undo: removed });
+    if (await persist(next)) setToast({ text: next.length || removed.length === 1 ? 'הנסיעה נמחקה' : 'כל ההיסטוריה נמחקה', undo: removed });
     else {
       setTrips(prev);
       failToast();
@@ -217,7 +217,7 @@ export default function HistoryScreen() {
               <HistoryIcon size={24} color={colors.textMuted} strokeWidth={2} />
             </View>
             <Text style={styles.emptyTitle}>עוד אין נסיעות שמורות</Text>
-            <Text style={styles.emptySub}>{'אחרי חישוב, לוחצים "שמור" והנסיעה מופיעה כאן עם סיכום חודשי.'}</Text>
+            <Text style={styles.emptySub}>כל חישוב נשמר כאן לבד, עם סיכום חודשי.</Text>
             <PressableScale onPress={() => router.navigate('/calculator')} scaleTo={press} style={styles.cta} accessibilityRole="button">
               <Text style={styles.ctaText}>לחישוב ראשון</Text>
             </PressableScale>
@@ -238,7 +238,7 @@ export default function HistoryScreen() {
                   {summary.trips.length === 0 ? (
                     <View style={styles.none}>
                       <Text style={styles.noneTitle}>אין נסיעות בחודש הזה</Text>
-                      <Text style={styles.noneSub}>חישובים ששומרים מהמחשבון יופיעו כאן</Text>
+                      <Text style={styles.noneSub}>כל חישוב במחשבון נשמר כאן לבד</Text>
                     </View>
                   ) : (
                     summary.trips.map((t, i) => (

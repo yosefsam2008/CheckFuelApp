@@ -7,11 +7,11 @@ export type OpenBill = { to: string; sharedAt: number };
 /** the latest saved trip that has a destination, so the weekend reminder can name it */
 export type LastTrip = { to: string; cost: number };
 
-const WEEKEND = 'יוצאים לסופ״ש? בדוק כמה יעלה הדלק';
-const SPLIT = 'נוסעים כמה? בדוק כמה כל אחד שם';
-const PRICE = 'מחיר הדלק מתעדכן בחצות. בדוק כמה זה ישפיע עליך';
-const TRIP = 'מתכננים טיול? בדוק כמה יעלה הדלק';
-const MONTH = 'כמה הוצאת על דלק החודש? בדוק בהיסטוריה';
+const WEEKEND = 'יוצאים לסופ״ש? בדקו כמה יעלה הדלק';
+const SPLIT = 'נוסעים כמה חברים? בדקו כמה כל אחד משלם';
+const PRICE = 'מחיר הדלק מתעדכן בחצות. בדקו כמה זה ישפיע עליכם';
+const TRIP = 'מתכננים טיול? בדקו כמה יעלה הדלק';
+const MONTH = 'כמה הוצאתם על דלק החודש? בדקו בהיסטוריה';
 
 // shortcut: holiday send days (a few days before each holiday) are hard-coded; add the next year's before Oct 2027.
 const HOLIDAYS = ['2026-12-02', '2027-04-16', '2027-06-06', '2027-10-11']; // חנוכה, פסח, שבועות, סוכות
@@ -28,7 +28,7 @@ const GAP = 6 * 86_400_000; // Thu 13:00 to the next week's Fri 09:00 and back a
  * License reminders are planned however far off: they are few and they matter. */
 export function planReminders(now: Date, days = 28, licenses: License[] = [], bills: OpenBill[] = [], last?: LastTrip): Reminder[] {
   // a real place and price from the user's own history beats a generic line
-  const weekend = last?.to ? `יוצאים לסופ״ש? בפעם הקודמת ל${last.to} יצא ${Math.round(last.cost)} ש״ח. בדוק כמה יעלה הפעם` : WEEKEND;
+  const weekend = last?.to ? `יוצאים לסופ״ש? בפעם הקודמת ל${last.to} יצא ${Math.round(last.cost)} ש״ח. בדקו כמה יעלה הפעם` : WEEKEND;
   // a shared bill not everyone marked as paid: one nudge to the driver the next evening
   const nudges: Reminder[] = bills.map(({ to, sharedAt }) => {
     const d = new Date(sharedAt);

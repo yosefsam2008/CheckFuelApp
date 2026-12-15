@@ -14,6 +14,7 @@ export interface NewBill {
   roundTrip: boolean;
   total: number;
   toll: number;
+  extra: number; // the ₪-per-km part of total, so the passengers' page can name it
   people: number;
 }
 

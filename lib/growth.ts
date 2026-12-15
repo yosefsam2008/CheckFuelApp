@@ -2,18 +2,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as StoreReview from 'expo-store-review';
 import { useEffect } from 'react';
-import { AppState, Linking, Platform, Share } from 'react-native';
+import { Alert, AppState, Linking, Platform, Share } from 'react-native';
 import { loadAdState } from './ads/policy';
+import { CONTACT_EMAIL } from '../legal/LEGAL_CONTENT_HE';
 import { splitMessage } from './format';
 
 // one download page for both stores (it sends each phone to its own store), so every shared message carries it
 export const STORE_URL = 'https://checkfuel-seven.vercel.app';
 const APP_STORE_ID = '6777985598'; // eas.json submit.ios.ascAppId
-const K = { pending: 'cf.reviewPending', askedAt: 'cf.reviewAskedAt', saves: 'cf.tripsSaved', closed: 'cf.resultsClosed' };
+const K = { pending: 'cf.reviewPending', askedAt: 'cf.reviewAskedAt', closed: 'cf.resultsClosed' };
 const DAY = 86_400_000;
 const GAP = 90 * DAY; // the stores cap it too; this keeps us from burning the quota
 const AD_QUIET = 120_000; // not right after a fullscreen ad
-const MIN_TIMES = 2; // the second result seen or trip saved; the first save already asks for notifications
+const MIN_TIMES = 2; // the second result seen
 
 let sessionError = false;
 /** Call in a catch where a request or calculation failed: no review prompt for the rest of this session. */
@@ -66,15 +67,12 @@ async function maybeAskReview() {
   } catch {}
 }
 
-async function countThenAsk(key: string) {
-  const n = (num(await AsyncStorage.getItem(key).catch(() => null)) ?? 0) + 1;
-  AsyncStorage.setItem(key, String(n)).catch(() => {});
+/** The user closed a result. Not when an ad is about to show. */
+export async function onResultClosed() {
+  const n = (num(await AsyncStorage.getItem(K.closed).catch(() => null)) ?? 0) + 1;
+  AsyncStorage.setItem(K.closed, String(n)).catch(() => {});
   if (n >= MIN_TIMES) setTimeout(maybeAskReview, 1500); // once the result screen has closed
 }
-/** After a trip is saved (not a duplicate). */
-export const onTripSaved = () => countThenAsk(K.saves);
-/** The user closed a result without saving it. Not when an ad is about to show. */
-export const onResultClosed = () => countThenAsk(K.closed);
 
 /** Root layout: when the user comes back from sharing a split, ask then. */
 export function useReviewAfterShare() {
@@ -88,6 +86,13 @@ export function useReviewAfterShare() {
   }, []);
 }
 
+
+/** Menu: a plain recommendation to a friend. */
+export const shareApp = () => Share.share({ message: `כמה תעלה הנסיעה, וכמה כל אחד משלם? CheckFuel מחשבת לפי הרכב והיעד, בחינם:\n${STORE_URL}?utm_source=app_menu` }).catch(() => {});
+
+/** Menu: a bug report by mail. The version and system save a round of questions; without a mail app, show the address. */
+export const reportProblem = (version: string) =>
+  Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`CheckFuel ${version} (${Platform.OS} ${Platform.Version})`)}`).catch(() => Alert.alert('כתבו לנו', CONTACT_EMAIL));
 
 export const openStorePage = () =>
   Linking.openURL(Platform.OS === 'ios' ? `itms-apps://apps.apple.com/app/id${APP_STORE_ID}?action=write-review` : 'market://details?id=com.checkfuel.app').catch(() =>

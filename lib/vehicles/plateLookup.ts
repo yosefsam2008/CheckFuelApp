@@ -106,7 +106,10 @@ async function searchPlate(plate: string, fetchImpl: typeof fetch, timeoutMs: nu
     try {
       // race the abort so a fetch that ignores the signal still ends at the timeout
       const res = await Promise.race([fetchImpl(url, { signal: ctrl.signal }), aborted]);
-      if (!res.ok) return null;
+      if (!res.ok) {
+        threw++; // the registry is down: that is not "no such car"
+        return null;
+      }
       const json = await res.json();
       const rec = json?.result?.records?.[0];
       if (rec) {

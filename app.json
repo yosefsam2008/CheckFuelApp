@@ -23,7 +23,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.checkfuel.app",
       "requireFullScreen": true,
-      "buildNumber": "2.5.5",
+      "buildNumber": "2.5.6",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "CheckFuel שומרת את תמונת סיכום הנסיעה לגלריה כדי שתוכלו לשתף אותה.",
@@ -40,7 +40,7 @@
     },
     "android": {
       "package": "com.checkfuel.app",
-      "versionCode": 24,
+      "versionCode": 25,
       "permissions": [
         "INTERNET",
         "android.permission.POST_NOTIFICATIONS"

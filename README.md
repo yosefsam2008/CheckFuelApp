@@ -2,7 +2,7 @@
 
 **כמה תעלה הנסיעה?** אפליקציה ישראלית חינמית שמחשבת כמה תעלה נסיעה ברכב, כולל דלק או חשמל וכביש 6, ומחלקת את הסכום בין הנוסעים.
 
-[App Store](https://apps.apple.com/app/id6777985598) · [Google Play](https://play.google.com/store/apps/details?id=com.checkfuel.app) · [אתר](https://checkfuel-seven.vercel.app)
+[App Store](https://apps.apple.com/il/app/checkfuel-fuel-calculator/id6777985598) · [Google Play](https://play.google.com/store/apps/details?id=com.checkfuel.app) · [אתר](https://checkfuel-seven.vercel.app)
 
 *English below.*
 
